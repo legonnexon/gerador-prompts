@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!--
+  GARIMPO DE TAGS
+  Você joga uma imagem (ou cola tags) e a página compara com as listas do app:
+    Novas         tags que o app ainda não tem, com a lista onde cada uma entraria
+    Já existem    tags que o app já sorteia (e em qual lista)
+    Ignoradas     genéricas, nomes de personagem/artista, ou que não podem entrar
+  As novas que você aprovar vão para output/gerador/tags.json no ComfyUI.
+  O gerador lê esse arquivo ao abrir e soma essas tags às listas do listas.js.
+
+  Precisa do ComfyUI aberto (com o WD14 Tagger para ler imagens).
+
+  MAPA
+    PARTE 1  Visual (CSS)
+    PARTE 2  Tela (HTML)
+    PARTE 3  Configurações e listas do app
+    PARTE 4  Adivinhar onde cada tag entra
+    PARTE 5  Ler a imagem (WD14 Tagger)
+    PARTE 6  Comparar e mostrar
+    PARTE 7  Salvar e remover tags adicionadas
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garimpo de tags</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════
+   PARTE 1 · VISUAL (CSS)
+   ════════════════════════════════════════════════════════════ */
+
+/* ────────── Cores (as mesmas do gerador) ────────── */
+:root{--bg:#eceaf0;--card:#ffffff;--raise:#f4f2f7;--line:#dcd7e3;--fg:#1d1926;--mut:#6b6477;--or:#ff7a1a;--or2:#d95a00;--tint:color-mix(in srgb,var(--or) 14%,transparent);--ok:#15803d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15121a;--card:#1e1a26;--raise:#2a2433;--line:#3a3346;--fg:#f0ebf4;--mut:#a89fb5;--or2:#ff9a4d;--ok:#4ade80;--warn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#15121a;--card:#1e1a26;--raise:#2a2433;--line:#3a3346;--fg:#f0ebf4;--mut:#a89fb5;--or2:#ff9a4d;--ok:#4ade80;--warn:#fbbf24}
+
+/* ────────── Base ────────── */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+
+/* ────────── Barra lateral (igual à da galeria) ────────── */
+.rail{position:fixed;top:0;left:0;bottom:0;z-index:20;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;background:var(--card);border-right:1px solid var(--line)}
+.rail .sp{flex:1}
+.rb{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;border-radius:12px;background:none;color:var(--fg);cursor:pointer;text-decoration:none}
+.rb:hover,.rb[aria-expanded="true"],.rb[aria-current="page"]{background:var(--raise)}
+.page{margin-left:72px;padding:20px 24px 60px;max-width:1180px}
+#pop{position:fixed;left:84px;bottom:16px;z-index:30;width:min(300px,calc(100vw - 100px));padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 14px 34px rgba(0,0,0,.18)}
+#pop[hidden]{display:none}
+
+/* ────────── Textos e campos ────────── */
+h1{margin:0 0 4px;font:700 24px/1.1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
+.sub{margin:0 0 18px;color:var(--mut)}
+h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px}
+h2 .ct{padding:1px 9px;border-radius:999px;background:var(--line);color:var(--mut);font-size:12px}
+.hint{margin:6px 0 0;color:var(--mut);font-size:13px}
+.lb{display:block;margin:12px 0 6px;color:var(--mut);font-size:13px}
+.tx{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--fg);font-size:14px}
+textarea.tx{resize:vertical;font:13px/1.5 ui-monospace,Consolas,monospace}
+.bt{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border:0;border-radius:10px;background:var(--or);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.bt:disabled{opacity:.5;cursor:default}
+.bt2{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:13px;cursor:pointer}
+.bt2:hover{border-color:var(--or)}
+
+/* ────────── Entrada: imagem e tags coladas ────────── */
+.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:18px}
+.card{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;padding:12px;border:2px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--or);color:var(--fg)}
+.drop img{max-width:100%;max-height:220px;border-radius:8px}
+.drop img[hidden]{display:none}
+.act{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+#st{color:var(--mut);font-size:13px}
+
+/* ────────── Resultado ────────── */
+.res{display:grid;gap:16px}
+.res[hidden]{display:none}
+.tbl{display:flex;flex-direction:column;gap:6px}
+.tr{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,220px) auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.tr.off{opacity:.55}
+.tr input[type=checkbox]{width:18px;height:18px;accent-color:var(--or2);cursor:pointer}
+.tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tr select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:13px}
+.ous{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;cursor:pointer}
+.ous input{width:16px;height:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 6px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--raise);font-size:13px}
+.chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip small{color:var(--mut);font-size:11px}
+.chip.ok{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.chip.ou{border-color:var(--warn)}
+.chip button{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:var(--mut);cursor:pointer;font-size:16px;line-height:1}
+.chip button:hover{background:var(--line);color:var(--fg)}
+.bar{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+#addst{color:var(--mut);font-size:13px}
+
+/* ────────── Celular ────────── */
+@media (max-width:760px){.in{grid-template-columns:1fr}.tr{grid-template-columns:24px minmax(0,1fr);}.tr select,.tr .ous{grid-column:2}}
+@media (max-width:640px){
+.rail{top:auto;right:0;width:auto;height:60px;flex-direction:row;justify-content:space-around;padding:0 12px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--line)}
+.rail .sp{display:none}.page{margin-left:0;padding:16px 16px 80px}#pop{left:16px;right:16px;bottom:72px;width:auto}}
+</style>
+<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+<!-- As listas de tags do app (as mesmas do gerador) -->
+<script src="listas.js"></script>
+</head>
+<body>
+<!-- ════════════════════════════════════════════════════════════
+     PARTE 2 · TELA (HTML)
+     ════════════════════════════════════════════════════════════ -->
+
+<!-- ────────── Barra lateral ────────── -->
+<nav class="rail" aria-label="Menu">
+<a class="rb" href="gerador-comfyui.html" title="Gerador" aria-label="Gerador"><iconify-icon icon="lucide:wand-sparkles" width="24" height="24"></iconify-icon></a>
+<a class="rb" href="galeria.html" title="Galeria" aria-label="Galeria"><iconify-icon icon="lucide:images" width="24" height="24"></iconify-icon></a>
+<a class="rb" href="jogo.html" title="Jogo" aria-label="Jogo"><iconify-icon icon="lucide:gamepad-2" width="24" height="24"></iconify-icon></a>
+<a class="rb" href="garimpo.html" title="Garimpo de tags" aria-label="Garimpo de tags" aria-current="page"><iconify-icon icon="lucide:pickaxe" width="24" height="24"></iconify-icon></a>
+<span class="sp"></span>
+<button class="rb" id="cfg" type="button" title="Configurações" aria-label="Configurações" aria-expanded="false" aria-controls="pop"><iconify-icon icon="lucide:settings" width="24" height="24"></iconify-icon></button>
+</nav>
+<div id="pop" role="dialog" aria-label="Configurações" hidden>
+<strong>Configurações</strong>
+<label class="lb" for="url">Endereço do ComfyUI</label><input class="tx" type="text" id="url" autocomplete="off" spellcheck="false">
+<label class="lb" for="thr">Sensibilidade do tagger: <b id="thro"></b></label><input type="range" id="thr" min="0.2" max="0.8" step="0.05" style="width:100%;accent-color:var(--or)">
+<p class="hint">Mais baixo: mais tags (algumas erradas). Mais alto: só as que o modelo tem certeza.</p>
+</div>
+
+<div class="page">
+<h1>Garimpo de tags</h1>
+<p class="sub">Jogue uma imagem ou cole tags. A página mostra o que o app ainda não tem e onde cada tag entraria.</p>
+
+<!-- ────────── Entrada ────────── -->
+<div class="in">
+<div class="card">
+<label class="drop" id="drop" tabindex="0"><input type="file" id="file" accept="image/*" hidden><img id="img" alt="Imagem escolhida" hidden><span id="dropt">Arraste, cole (Ctrl+V) ou clique para escolher uma imagem</span></label>
+<div class="act"><button class="bt" id="run" type="button" disabled><iconify-icon icon="lucide:scan-search" width="16" height="16"></iconify-icon>Ler a imagem</button></div>
+</div>
+<div class="card">
+<label class="lb" for="paste" style="margin-top:0">Ou cole as tags (separadas por vírgula)</label>
+<textarea class="tx" id="paste" rows="6" spellcheck="false" placeholder="1girl, solo, long hair, maid headdress, holding tray, ..."></textarea>
+<div class="act"><button class="bt" id="cmp" type="button"><iconify-icon icon="lucide:git-compare" width="16" height="16"></iconify-icon>Comparar</button></div>
+</div>
+</div>
+<p id="st" role="status"></p>
+
+<!-- ────────── Resultado ────────── -->
+<div class="res" id="res" hidden>
+<div class="card">
+<h2>Novas <span class="ct" id="nN"></span></h2>
+<p class="hint" style="margin:0 0 10px">Marque as que quer no app e confira a lista de cada uma. "Ousada" = só sai com o modo ousado ligado.</p>
+<div class="tbl" id="newl"></div>
+<div class="bar"><button class="bt" id="add" type="button" disabled><iconify-icon icon="lucide:plus" width="16" height="16"></iconify-icon>Adicionar ao app</button><span id="addst" role="status"></span></div>
+</div>
+<div class="card"><h2>Já existem <span class="ct" id="nE"></span></h2><div class="chips" id="exl"></div></div>
+<div class="card"><h2>Ignoradas <span class="ct" id="nI"></span></h2><p class="hint" style="margin:0 0 10px">Genéricas, nomes de personagem ou artista, ou tags que não entram no app. Clique no + para tratar uma como nova.</p><div class="chips" id="igl"></div></div>
+</div>
+
+<!-- ────────── Tags já adicionadas ────────── -->
+<div class="card" style="margin-top:18px">
+<h2>Tags que você adicionou <span class="ct" id="nA"></span></h2>
+<p class="hint" style="margin:0 0 10px">Ficam na pasta output/gerador do ComfyUI. Clique no × para tirar do app.</p>
+<div id="mine"></div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 3 · CONFIGURAÇÕES E LISTAS DO APP
+// LISTS = as listas onde uma tag nova pode entrar, com o nome em português.
+// (As mesmas que o gerador aceita no tags.json.)
+// ══════════════════════════════════════════════════════════════════
+const DEF_URL="http://127.0.0.1:8188";
+$("url").value=get("cfy_url")||DEF_URL;
+const base=()=>($("url").value||DEF_URL).trim().replace(/\/+$/,"");
+$("url").onchange=()=>{set("cfy_url",base());loadMine();};
+$("thr").value=get("tag_thr")||"0.35";$("thro").textContent=(+$("thr").value).toFixed(2);
+$("thr").oninput=()=>{$("thro").textContent=(+$("thr").value).toFixed(2);set("tag_thr",$("thr").value);};
+const popClose=()=>{$("pop").hidden=true;$("cfg").setAttribute("aria-expanded","false");};
+$("cfg").onclick=e=>{e.stopPropagation();const o=$("pop").hidden;$("pop").hidden=!o;$("cfg").setAttribute("aria-expanded",String(o));};
+document.addEventListener("click",e=>{if(!$("pop").hidden&&!$("pop").contains(e.target))popClose();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("pop").hidden){popClose();$("cfg").focus();}});
+
+const LISTS={
+ cams:["Enquadramento",cams],views:["Ângulo da câmera",views],looks:["Olhar",looks],poses:["Pose",poses],exps:["Expressão",exps],
+ hairs:["Cabelo: tipo",hairs],hairx:["Cabelo: franja e detalhes",hairx],hcol:["Cor do cabelo",hcol],ecol:["Cor dos olhos",ecol],faces:["Rosto",faces],BODY:["Corpo",BODY],
+ ONE:["Roupa: peça única",ONE],TOP:["Roupa: parte de cima",TOP],BOT:["Roupa: parte de baixo",BOT],FOOT:["Calçados e meias",FOOT],HAND:["Mãos e braços",HAND],DET:["Detalhes de roupa",DET],ACC:["Acessórios",ACC],
+ LOC:["Lugar",LOC],ENV:["Elementos do cenário",ENV],lights:["Luz",lights],depth:["Profundidade",depth],comp:["Composição",comp]};
+// Normaliza para comparar: minúsculas, sem _ e sem as barras dos parênteses.
+const norm=t=>String(t).toLowerCase().replace(/\\/g,"").replace(/_/g," ").replace(/\s+/g," ").trim();
+// Como a tag é escrita no app: parênteses com barra.
+const esc=t=>norm(t).replace(/[()]/g,"\\$&");
+
+// Tudo o que o app já sorteia, com o nome de onde está.
+let EXIST=new Map(),MINE={add:{},ous:[]};
+function buildExist(){const M=new Map(),put=(v,w)=>{const k=norm(v);if(k&&!M.has(k))M.set(k,w);};
+ for(const n in LISTS)LISTS[n][1].forEach(t=>put(t,LISTS[n][0]));
+ T.forEach(t=>["o","ob","k","kb","s"].forEach(f=>(t[f]||[]).forEach(x=>put(x,"Cenário "+t.n))));T.forEach(t=>[...(t.v||[]).flat(),...(t.va||[])].forEach(x=>put(x,"Cenário "+t.n)));
+ Object.entries(RACE).forEach(([r,v])=>v.forEach(x=>put(x,"Raça")));[...Object.values(RACEV).flat(3),...SKIN.flat()].forEach(x=>put(x,"Raça"));
+ traits.filter(Boolean).flat().forEach(x=>put(x,"Orelhas e chifres"));bT.forEach(x=>put(x,"Roupa de garoto"));POSESETS.flat().forEach(x=>put(x,"Pose em grupo"));
+ [...OUS_POSE_G,...OUS_POSE_B,...OUS_ROUPA_G,...OUS_ROUPA_B,...OUS_SO].forEach(x=>put(x,"Modo ousado"));DARING.forEach(x=>put(x,"Decote leve"));
+ for(const n in MINE.add)(MINE.add[n]||[]).forEach(x=>{const k=norm(x);M.set(k,(LISTS[n]?LISTS[n][0]:n)+" (adicionada por você)");});
+ EXIST=M;}
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 4 · ADIVINHAR ONDE CADA TAG ENTRA
+// Cada regra diz: se a tag tem estas palavras, a lista provável é esta.
+// A primeira regra que bater ganha. Você sempre pode trocar na tela.
+// ══════════════════════════════════════════════════════════════════
+const COLORS="black|white|grey|gray|silver|blonde|brown|red|pink|purple|blue|aqua|green|yellow|orange|light brown|dark blue|light blue|multicolored|two-tone|gradient|streaked";
+const RULES=[
+ [new RegExp("^("+COLORS+") hair$"),"hcol"],
+ [new RegExp("^("+COLORS+"|heterochromia) eyes$"),"ecol"],
+ [/bangs|sidelocks|ahoge|hair intakes|hair between eyes|hair over|strand|antenna hair|hair flaps/,"hairx"],
+ [/hair$|twintails|ponytail|braid|bun\b|bob cut|drill|updo|hime cut/,"hairs"],
+ [/^(portrait|upper body|lower body|full body|cowboy shot|close-up|face focus|wide shot|medium shot|feet out of frame|head out of frame)$/,"cams"],
+ [/^from (above|below|side|behind)$|view$|profile|dutch angle|pov|fisheye|perspective/,"views"],
+ [/^looking /,"looks"],
+ [/(facial|forehead|cheek|face|neck) tattoo/,"faces"],[/tattoo/,"BODY"],
+ [/earrings?\b/,"ACC"],
+ [/sitting|standing|lying|kneeling|squatting|crouching|walking|running|jumping|leaning|bent over|stretching|\barms?\b|\bhands?\b|holding|carrying|reaching|pointing|crossed|spread|on (back|side|stomach)|^v$|salute|waving|hugging|dancing|fighting|pose|grab/,"poses"],
+ [/smile|grin|blush|frown|tears|crying|mouth|parted lips|tongue|pout|angry|surprised|expressionless|sad|scared|embarrassed|wink|^[:;]\w$|half-closed eyes|closed eyes|smirk|teeth|fang/,"exps"],
+ [/eyebrows|eyelashes|pupils|freckles|mole|makeup|lipstick|eyeshadow|eyeliner|scar|facial|blush stickers|whisker/,"faces"],
+ [/breasts|hips|thighs\b|muscular|toned|tall|petite|curvy|plump|skin$|tan\b|abs\b|navel$|collarbone|shoulders$/,"BODY"],
+ [/dress|gown|kimono|yukata|swimsuit|bodysuit|leotard|jumpsuit|robe|uniform|costume|bikini$|apron|habit|lingerie|negligee|babydoll|nightgown|chemise/,"ONE"],
+ [/shirt|blouse|jacket|coat|sweater|hoodie|cardigan|vest|top\b|tank|camisole|bustier|corset|bra\b|crop|capelet|cape\b|cloak|armor|blazer|turtleneck/,"TOP"],
+ [/skirt|pants|shorts|jeans|trousers|panties|bikini bottom|hakama|leggings|bloomers|buruma/,"BOT"],
+ [/boots|shoes|sneakers|heels|sandals|footwear|socks|thighhighs|pantyhose|stockings|legwear|kneehighs|barefoot|loafers/,"FOOT"],
+ [/gloves|sleeves|wrist|bracelet|bangle|armband|gauntlet|bracer|nail polish|nails|\bring\b/,"HAND"],
+ [/\bhat\b|\bcap\b|beret|hairband|headband|hair ornament|hairclip|hair ribbon|hair bow|hair flower|earrings|necklace|choker|glasses|eyewear|crown|tiara|veil|headdress|headphones|mask|scarf|bag|ribbon|bow\b|halo|jewelry|pendant|earmuffs|weapon|sword|staff|umbrella|bell/,"ACC"],
+ [/frill|lace|trim|belt|button|zipper|strap|pattern|print|stripe|plaid|cutout|see-through|ruffle|pocket|collar|tie\b|bowtie|brooch|sash|obi|emblem|logo|fur|underbust|cleavage|sideboob|wet clothes/,"DET"],
+ [/light|lighting|sunlight|moonlight|backlight|shadow|glow|lens flare|sunbeam|rays/,"lights"],
+ [/blurry|depth of field|bokeh|foreground|chromatic/,"depth"],
+ [/theme|palette|composition|monochrome|greyscale|sepia|colorful|pastel|vignette/,"comp"],
+ [/^(indoors|outdoors)$|room|bedroom|classroom|kitchen|bathroom|office|street|city|town|village|forest|beach|ocean|sea\b|lake|river|mountain|field|garden|park|castle|church|temple|shrine|school|cafe|shop|library|rooftop|alley|ruins|cave|desert|pool|onsen|space|stage|\btrain\b|\bbus\b|\bcar\b/,"LOC"],
+ [/sky|cloud|tree|flower|petals|leaf|leaves|grass|water|rain|snow|wind|star|moon|sun\b|night|day\b|sunset|sunrise|fog|mist|fire|smoke|butterfly|bird|cat\b|dog\b|background|window|curtain|building|lantern|plant|rock|sand|wave/,"ENV"]];
+function guess(t){const k=norm(t);for(const [re,l] of RULES)if(re.test(k))return l;return "";}
+
+// Tags que só deveriam sair com o modo ousado ligado.
+const RX_OUS=/\b(nude|nudity|naked|nipples?|areolae?|topless|bottomless|panties|underwear|lingerie|bra|cleavage|sideboob|underboob|ass|butt|crotch|groin|cameltoe|thong|g-string|see-through|wet clothes|spread legs|panty|garter|sex|cum|pussy|penis|erection|bdsm|bondage|lactation|covered nipples|breast (grab|hold|press)|breasts|strapless|bustier|skindentation)\b/;
+// Genéricas: o app já cuida delas sozinho.
+const GEN=new Set(["1girl","1boy","2girls","2boys","3girls","multiple girls","multiple boys","solo","solo focus","male focus","female focus","no humans","simple background","white background","highres","absurdres","lowres","commentary","commentary request","translated","signature","watermark","artist name","web address","dated","twitter username","english text","japanese text","text","sample watermark","general","sensitive","questionable","explicit"]);
+// Nunca entram no app.
+const BLOCK=/\b(loli|lolicon|shota|shotacon|child|children|kid|kids|toddler|baby|underage|aged down|young girl|young boy|elementary|kindergarten)\b/;
+// Parênteses que NÃO são nome de personagem/obra.
+const QUAL=/\((symbol|shape|clothes|clothing|gemstone|object|food|flower|animal|medium|cosplay|artist|style|pattern|material|weapon|instrument|plant|emblem)\)/;
+// Tira a sintaxe de peso de um prompt colado: "(blue eyes:1.2)" -> "blue eyes", "hdr):8" -> "hdr".
+function limpa(t){let s=String(t).replace(/<[^>]*>/g,"").trim();const abre=x=>(x.match(/(^|[^\\])\(/g)||[]).length,fecha=x=>(x.match(/(^|[^\\])\)/g)||[]).length;
+ s=s.replace(/:\s*\d+(\.\d+)?(?=\)*$)/,"").replace(/^[(\[{]+(?=[^)]*\)*$)/,m=>abre(s)>fecha(s)||/\)$/.test(s)?"":m);
+ while(fecha(s)>abre(s)&&/\)$/.test(s))s=s.replace(/\)$/,"");return s.trim();}
+const RX_QUALI=/masterpiece|quality|aesthetic|very awa|detailed|details|\bhdr\b|\b[48]k\b|\bhd\b|resolution|newest|painterly|microdetails|absurdres|intricate|sharp focus|ultra/;
+function ignoreWhy(t){const k=norm(t);
+ if(RX_QUALI.test(k))return "prompt de qualidade";
+ if(/[<>{}\[\]]|.:\d|\)\s*:|^[\d.:]+$/.test(k)||(k.match(/\(/g)||[]).length!==(k.match(/\)/g)||[]).length)return "não entra no app";
+ if(BLOCK.test(k))return "não entra no app";
+ if(GEN.has(k)||/^rating[:_ ]|^score[_ ]\d/.test(k))return "genérica";
+ if(/\(.+\)/.test(k)&&!QUAL.test(k))return "nome de personagem ou obra";
+ return "";}
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 5 · LER A IMAGEM (WD14 TAGGER DO COMFYUI)
+// Mesmo jeito da seção Imagem → tags do gerador: manda a imagem para a
+// pasta input/gerador-tags, roda o WD14 Tagger e espera as tags.
+// ══════════════════════════════════════════════════════════════════
+const TG_NODE="WD14Tagger|pysssss";let FILE=null,FURL="";
+function setImg(f){if(!f||!/^image\//.test(f.type))return;FILE=f;if(FURL)URL.revokeObjectURL(FURL);FURL=URL.createObjectURL(f);$("img").src=FURL;$("img").hidden=false;$("dropt").textContent="Clique para trocar a imagem";$("run").disabled=false;}
+$("file").onchange=()=>{setImg($("file").files[0]);$("file").value="";};
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click();}};
+["dragover","dragenter"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over");}));
+$("drop").addEventListener("dragleave",()=>$("drop").classList.remove("over"));
+$("drop").addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("over");setImg(e.dataTransfer.files[0]);});
+addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",e=>e.preventDefault());
+document.addEventListener("paste",e=>{if(e.target===$("paste"))return;const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();setImg(f);}});
+
+$("run").onclick=async()=>{if(!FILE)return;const b=base(),st=$("st");$("run").disabled=true;
+ try{st.textContent="Conferindo o WD14 Tagger no ComfyUI...";
+  let info=null;try{const j=await (await fetch(b+"/object_info/"+encodeURIComponent(TG_NODE))).json();info=j[TG_NODE]||null;}catch(e){st.textContent="Não consegui falar com o ComfyUI. Confira o endereço na engrenagem.";return;}
+  if(!info){st.textContent="O ComfyUI não tem o WD14 Tagger. Instale pelo ComfyUI Manager (procure “WD14 Tagger”, do pysssss) e reinicie o ComfyUI.";return;}
+  st.textContent="Enviando a imagem...";
+  const fd=new FormData();fd.append("image",FILE,FILE.name||"colada.png");fd.append("subfolder","gerador-tags");fd.append("type","input");fd.append("overwrite","true");
+  const up=await fetch(b+"/upload/image",{method:"POST",body:fd});if(!up.ok)throw new Error("upload");const u=await up.json();
+  const R=info.input.required,O=info.input.optional||{},model=get("tag_model");
+  const inp={image:["1",0],model:(model&&R.model[0].includes(model))?model:R.model[0][0],threshold:+$("thr").value,character_threshold:.85,replace_underscore:true,trailing_comma:false,exclude_tags:""};
+  Object.keys(inp).forEach(k=>{if(k!=="image"&&!R[k]&&!O[k])delete inp[k];});
+  const w={"1":{class_type:"LoadImage",inputs:{image:(u.subfolder?u.subfolder+"/":"")+u.name}},"2":{class_type:TG_NODE,inputs:inp}};
+  st.textContent="Analisando a imagem... Na primeira vez o ComfyUI baixa o modelo do tagger, então pode demorar.";
+  const r=await fetch(b+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:w})}),d=await r.json().catch(()=>({}));
+  if(!r.ok){st.textContent="O ComfyUI recusou: "+(d.error&&d.error.message||r.status);return;}
+  const t0=Date.now();let tags=null;
+  while(Date.now()-t0<900000){await new Promise(x=>setTimeout(x,1000));
+   let h;try{h=await (await fetch(b+"/history/"+d.prompt_id)).json();}catch(e){continue;}
+   const e=h[d.prompt_id];if(!e)continue;const o=e.outputs&&e.outputs["2"];if(o&&o.tags){tags=[].concat(o.tags)[0]||"";break;}
+   if(e.status&&e.status.status_str==="error"){st.textContent="O tagger deu erro no ComfyUI.";return;}if(e.status&&e.status.completed)break;}
+  if(tags==null){st.textContent="Não recebi as tags do ComfyUI.";return;}
+  $("paste").value=tags;compare(tags);}
+ catch(e){st.textContent="Não consegui enviar a imagem. Confira se o ComfyUI está aberto (com --enable-cors-header).";}
+ finally{$("run").disabled=!FILE;}};
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 6 · COMPARAR E MOSTRAR
+// ══════════════════════════════════════════════════════════════════
+let NEW=[];
+const opt=(sel,v,txt)=>{const o=document.createElement("option");o.value=v;o.textContent=txt;sel.appendChild(o);};
+function compare(str){buildExist();const seen=new Set(),ex=[],ig=[];NEW=[];
+ String(str).split(/[,\n]/).map(limpa).filter(Boolean).forEach(t=>{const k=norm(t);if(!k||seen.has(k))return;seen.add(k);
+  const why=ignoreWhy(k);if(why){ig.push({t:k,why});return;}
+  if(EXIST.has(k)){ex.push({t:k,w:EXIST.get(k)});return;}
+  const g=guess(k);NEW.push({t:k,l:g,on:!!g,ous:RX_OUS.test(k)});});
+ render(ex,ig);$("res").hidden=false;
+ $("st").textContent=seen.size+" tags: "+NEW.length+" novas, "+ex.length+" já existem, "+ig.length+" ignoradas.";}
+$("cmp").onclick=()=>{if($("paste").value.trim())compare($("paste").value);else $("st").textContent="Cole algumas tags primeiro.";};
+
+function render(ex,ig){
+ const L=$("newl");L.innerHTML="";
+ if(!NEW.length){const p=document.createElement("p");p.className="hint";p.style.margin="0";p.textContent="Nenhuma tag nova: o app já tem tudo.";L.appendChild(p);}
+ NEW.forEach(x=>{const r=document.createElement("div");r.className="tr"+(x.on?"":" off");
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=x.on;cb.setAttribute("aria-label","Adicionar "+x.t);
+  const n=document.createElement("span");n.className="tn";n.textContent=x.t;n.title=x.t;
+  const sel=document.createElement("select");sel.setAttribute("aria-label","Lista de "+x.t);opt(sel,"","Escolha a lista...");for(const k in LISTS)opt(sel,k,LISTS[k][0]);sel.value=x.l;
+  const ol=document.createElement("label");ol.className="ous";const oc=document.createElement("input");oc.type="checkbox";oc.checked=x.ous;ol.append(oc,"Ousada");
+  cb.onchange=()=>{x.on=cb.checked;r.classList.toggle("off",!x.on);count();};
+  sel.onchange=()=>{x.l=sel.value;if(x.l&&!x.on){x.on=true;cb.checked=true;r.classList.remove("off");}count();};
+  oc.onchange=()=>{x.ous=oc.checked;};
+  r.append(cb,n,sel,ol);L.appendChild(r);});
+ $("nN").textContent=NEW.length;
+ const E=$("exl");E.innerHTML="";ex.forEach(x=>{const c=document.createElement("span");c.className="chip ok";const s=document.createElement("span");s.textContent=x.t;const m=document.createElement("small");m.textContent=x.w;c.append(s,m);c.style.paddingRight="10px";E.appendChild(c);});$("nE").textContent=ex.length;
+ const I=$("igl");I.innerHTML="";ig.forEach(x=>{const c=document.createElement("span");c.className="chip";const s=document.createElement("span");s.textContent=x.t;const m=document.createElement("small");m.textContent=x.why;c.append(s,m);
+  if(x.why!=="não entra no app"){const b=document.createElement("button");b.type="button";b.textContent="+";b.title="Tratar como nova";b.setAttribute("aria-label","Tratar "+x.t+" como nova");b.onclick=()=>{NEW.push({t:x.t,l:guess(x.t),on:false,ous:RX_OUS.test(x.t)});render(ex,ig.filter(y=>y!==x));};c.appendChild(b);}else c.style.paddingRight="10px";
+  I.appendChild(c);});$("nI").textContent=ig.length;
+ count();}
+function count(){const n=NEW.filter(x=>x.on&&x.l).length,semLista=NEW.filter(x=>x.on&&!x.l).length;
+ $("add").disabled=!n;$("add").lastChild.textContent=n?"Adicionar "+n+" ao app":"Adicionar ao app";
+ $("addst").textContent=semLista?semLista+" marcada(s) sem lista: escolha a lista para elas entrarem.":"";}
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 7 · SALVAR E REMOVER AS TAGS ADICIONADAS
+// Arquivo: output/gerador/tags.json no ComfyUI.
+//   add  { nomeDaLista: ["tag", ...] }      ous  ["tag ousada", ...]
+// Também fica uma cópia no navegador (chave "tags_extra"), que o gerador usa
+// se abrir antes do ComfyUI responder.
+// ══════════════════════════════════════════════════════════════════
+const tagsUrl=()=>base()+"/view?"+new URLSearchParams({filename:"tags.json",subfolder:"gerador",type:"output",t:Date.now()});
+async function readMine(){const r=await fetch(tagsUrl(),{cache:"no-store"});if(r.status===404)return {add:{},ous:[]};if(!r.ok)throw new Error("http "+r.status);
+ const j=await r.json().catch(()=>null);return {add:(j&&j.add&&typeof j.add==="object")?j.add:{},ous:(j&&Array.isArray(j.ous))?j.ous:[]};}
+async function saveMine(m){const fd=new FormData();fd.append("image",new Blob([JSON.stringify({app:"gerador-prompts",v:1,add:m.add,ous:m.ous},null,1)],{type:"application/json"}),"tags.json");
+ fd.append("subfolder","gerador");fd.append("type","output");fd.append("overwrite","true");
+ const r=await fetch(base()+"/upload/image",{method:"POST",body:fd});if(!r.ok)throw new Error("upload "+r.status);set("tags_extra",JSON.stringify({app:"gerador-prompts",v:1,add:m.add,ous:m.ous}));}
+
+$("add").onclick=async()=>{const pick=NEW.filter(x=>x.on&&x.l);if(!pick.length)return;$("add").disabled=true;$("addst").textContent="Salvando...";
+ try{const m=await readMine();
+  pick.forEach(x=>{const v=esc(x.t);(m.add[x.l]=m.add[x.l]||[]);if(!m.add[x.l].includes(v))m.add[x.l].push(v);if(x.ous&&!m.ous.includes(v))m.ous.push(v);});
+  await saveMine(m);MINE=m;
+  NEW=NEW.filter(x=>!pick.includes(x));renderMine();compare($("paste").value);
+  $("addst").textContent=pick.length+(pick.length>1?" tags adicionadas.":" tag adicionada.")+" Recarregue o gerador para usar.";}
+ catch(e){$("addst").textContent="Não consegui salvar. Confira se o ComfyUI está aberto.";count();}};
+
+async function removeMine(list,v){if(!confirm("Tirar \""+norm(v)+"\" do app?"))return;
+ try{const m=await readMine();m.add[list]=(m.add[list]||[]).filter(x=>x!==v);if(!m.add[list].length)delete m.add[list];
+  if(!Object.values(m.add).some(a=>a.includes(v)))m.ous=m.ous.filter(x=>x!==v);await saveMine(m);MINE=m;renderMine();if(!$("res").hidden)compare($("paste").value);}
+ catch(e){alert("Não consegui salvar. Confira se o ComfyUI está aberto.");}}
+function renderMine(){const box=$("mine");box.innerHTML="";let n=0;const ous=new Set(MINE.ous);
+ for(const k in LISTS){const a=MINE.add[k];if(!a||!a.length)continue;n+=a.length;
+  const h=document.createElement("p");h.className="lb";h.textContent=LISTS[k][0];box.appendChild(h);
+  const c=document.createElement("div");c.className="chips";
+  a.forEach(v=>{const ch=document.createElement("span");ch.className="chip"+(ous.has(v)?" ou":"");const s=document.createElement("span");s.textContent=norm(v);ch.appendChild(s);
+   if(ous.has(v)){const m=document.createElement("small");m.textContent="ousada";ch.appendChild(m);}
+   const b=document.createElement("button");b.type="button";b.textContent="×";b.setAttribute("aria-label","Tirar "+norm(v));b.onclick=()=>removeMine(k,v);ch.appendChild(b);c.appendChild(ch);});
+  box.appendChild(c);}
+ if(!n){const p=document.createElement("p");p.className="hint";p.style.margin="0";p.textContent="Nenhuma ainda.";box.appendChild(p);}
+ $("nA").textContent=n;}
+async function loadMine(){try{MINE=await readMine();}catch(e){try{const j=JSON.parse(get("tags_extra")||"null");if(j)MINE={add:j.add||{},ous:j.ous||[]};}catch(x){}}renderMine();}
+loadMine();
+</script>
+</body>
+</html>

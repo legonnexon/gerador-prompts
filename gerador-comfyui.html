@@ -33,6 +33,7 @@
     PARTE 19  Progresso ao vivo
     PARTE 20  Galeria (os cards das imagens)
     PARTE 21  Botões que faltavam
+    PARTE 22  Galeria (imagens guardadas pelo coração)
 
   O QUE DÁ PARA MUDAR SEM MEDO (procure o nome com Ctrl+F)
     Cores do app ............ --or e --or2 (PARTE 1)
@@ -88,6 +89,7 @@ aside{background:var(--card);border-right:1px solid var(--line);display:flex;fle
 h1{margin:0;font:700 21px/1.1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
 .nav{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;text-decoration:none;padding:6px 8px;border-radius:8px}
 .nav:hover{background:var(--raise);color:var(--fg)}
+.navs{display:flex;gap:2px}
 .scroll{overflow:auto;flex:1;padding:0 18px 18px}
 details{border-top:1px solid var(--line)}
 summary{display:flex;align-items:center;gap:8px;padding:14px 0;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
@@ -161,6 +163,9 @@ select:disabled{opacity:.5}
 .fv:hover{background:rgba(0,0,0,.8)}
 .fv[aria-pressed="true"]{color:#ffb020}
 .fv:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.fv.gh{left:38px}
+.fv.gh[aria-pressed="true"]{color:#ff5c8a}
+.fv.gh:disabled{opacity:.6;cursor:wait}
 #flist{display:grid;gap:6px;max-height:300px;overflow:auto}
 .fi{display:flex;align-items:stretch;gap:4px}
 .fsel{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--fg);text-align:left;cursor:pointer;font-size:14px}
@@ -377,7 +382,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 <!-- ────────── Painel da esquerda ────────── -->
 <aside>
-<div class="brand"><h1>Gerador de prompts</h1><a class="nav" href="jogo.html"><iconify-icon icon="lucide:gamepad-2" width="18" height="18"></iconify-icon>Jogo</a></div>
+<div class="brand"><h1>Gerador de prompts</h1><span class="navs"><a class="nav" href="galeria.html"><iconify-icon icon="lucide:images" width="18" height="18"></iconify-icon>Galeria</a><a class="nav" href="jogo.html"><iconify-icon icon="lucide:gamepad-2" width="18" height="18"></iconify-icon>Jogo</a></span></div>
 <div class="scroll">
 
 <!-- ────────── Seção Personagem: garota, garoto, aleatório, favorita, raça, cenário, enquadramento ────────── -->
@@ -409,6 +414,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <div class="fld" style="margin-top:12px"><label for="tmod">Modelo do tagger</label><select id="tmod"><option value="">Padrão do node</option></select></div>
 <button id="tgo" class="ulb" type="button" style="margin-top:12px" disabled><iconify-icon icon="lucide:scan-search" width="16" height="16"></iconify-icon>Extrair tags</button>
 <p class="hint" id="tst" role="status"></p>
+<p class="hint">Para ver quais tags o app ainda não tem e adicionar, use o <a href="garimpo.html" style="color:var(--or2)">Garimpo de tags</a>.</p>
 </div></details>
 
 <!-- ────────── Seção LoRAs (e a linha do Modelo/checkpoint) ────────── -->
@@ -504,7 +510,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 <!-- ────────── Área da direita ────────── -->
 <main class="stage">
-<div class="bar"><p id="st" role="status"></p><button id="clr" aria-label="Limpar galeria" title="Limpar galeria"><iconify-icon icon="lucide:trash-2" width="20" height="20"></iconify-icon></button><span class="cfgw"><button id="cfg" class="gear" aria-label="Configurações" aria-expanded="false" aria-controls="pop" title="Configurações"><iconify-icon icon="lucide:settings" width="20" height="20"></iconify-icon></button>
+<div class="bar"><p id="st" role="status"></p><button id="clr" aria-label="Limpar a tela" title="Limpar a tela (as imagens da galeria continuam guardadas)"><iconify-icon icon="lucide:trash-2" width="20" height="20"></iconify-icon></button><span class="cfgw"><button id="cfg" class="gear" aria-label="Configurações" aria-expanded="false" aria-controls="pop" title="Configurações"><iconify-icon icon="lucide:settings" width="20" height="20"></iconify-icon></button>
 
 <!-- ────────── Janela da engrenagem (configurações) ────────── -->
 <div id="pop" role="dialog" aria-label="Configurações" hidden>
@@ -539,6 +545,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 <!-- ────────── No celular, deixa só a primeira seção aberta ────────── -->
 <script>if(innerWidth<860)document.querySelectorAll("aside details").forEach((d,i)=>{if(i)d.open=false;});</script>
+<script src="listas.js"></script>
 <script>
 
 // ══════════════════════════════════════════════════════════════════
@@ -570,119 +577,44 @@ const many=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
 
 // ══════════════════════════════════════════════════════════════════
 // PARTE 4 · LISTAS DO SORTEIO
-// Cada lista é um saco de tags: o app sorteia algumas de cada uma.
-// Para acrescentar uma tag: coloque "nova tag", dentro do [ ].
-// Repetir uma tag na lista aumenta a chance dela sair.
-// 
-// cams   enquadramento        views  ângulo da câmera
-// looks  para onde olha       poses  pose
-// exps   expressão            hairs  tipo de cabelo
-// hairx  franja e detalhes    hcol   cor do cabelo
-// ecol   cor dos olhos        faces  detalhes do rosto
-// depth  profundidade/fundo   lights luz
-// comp   composição
+// As listas de tags (poses, cabelos, roupas, cenários, modo ousado...) ficam
+// no arquivo listas.js, na mesma pasta. Aqui fica só o que usa elas.
 // ══════════════════════════════════════════════════════════════════
-const cams=["cowboy shot","cowboy shot","cowboy shot","portrait", "upper body", "upper body portrait", "full body", "medium shot", "face focus", "wide angle shot", "candid portrait", "dutch angle"];
-const views=["front view", "side view", "three-quarter view", "profile", "from above", "from below", "from side", "from behind", "high angle", "diagonal angle", "facing away", "dynamic view", "dynamic angle"];
-const looks=["looking at viewer","looking at viewer","looking away", "looking back", "looking down", "looking afar"];
-const poses=["legs apart","standing", "sitting", "walking", "squatting", "crouching", "crossed legs", "leaning forward", "bent over", "arms up", "hands up", "hand up", "raised hand", "arm up", "arms behind head", "arm behind back", "hand on own face", "hand on own chest", "outstretched arm", "adjusting clothes", "holding hair", "midair", "pointing", "pointing at viewer", "claw pose", "v", "double v", "w", "double w", "floating hair", "head tilt"];
-const exps=["smile", "smiling", "grin", "gentle smile", "close mouth", "closed mouth", "open mouth", "parted lips", "angry", "blush", "embarrassed", "crying", "tears", "furrowed brow", "v-shaped eyebrows", "glaring", "calm expression", "sleepy", "winking", "one eye closed", "closed eyes", ":o", ":p", ":q", "teeth", "fangs", "upper teeth only", "tongue out", "confident smile"];
-const hairs=["long hair", "very long hair", "medium hair", "short hair", "twintails", "twin braids", "two side up", "ponytail", "high ponytail", "folded ponytail", "braid", "single braid", "braided ponytail", "crown braid", "hair bun", "half updo", "messy hair", "spiked hair", "wavy hair", "wet hair"];
-const hairx=["bangs", "blunt bangs", "parted bangs", "wispy bangs", "sidelocks", "long sidelocks", "loose strands", "hair flaps", "ahoge", "huge ahoge", "hair over one eye", "hair between eyes", "multicolored hair", "two-tone hair", "gradient hair", "split-color hair", "colored inner hair", "hair ornament", "single hair bun"];
-const hcol=["black hair", "brown hair", "blonde hair", "white hair", "grey hair", "silver hair", "pink hair", "purple hair", "blue hair", "aqua hair", "red hair"];
-const ecol=["blue eyes", "red eyes", "green eyes", "purple eyes", "pink eyes", "yellow eyes", "orange eyes", "brown eyes", "cyan eyes", "golden eyes"];
-const faces=["freckles", "thick eyebrows", "bags under eyes", "slit pupils", "gradient eyes", "very long eyelashes", "eyelashes", "grey eyelashes", "eyeliner", "makeup", "red lips", "pale skin", "fair skin", "dark skin", "mole", "mole under eye", "mole under mouth", "scar", "scar on cheek", "elf ears", "pointy ears"];
-const depth=["depth of field", "shallow depth of field", "blurry background", "foreground", "blurred periphery", "foreshortening"];
-const lights=["rim light", "soft backlight", "dappled sunlight", "cinematic light", "dramatic lighting", "light particles", "glowing motes", "lens flare", "steam haze", "warm glow", "magical aura", "soft lighting", "moonlight", "golden sunlight", "sparkles", "glowing", "glint", "motion blur", "motion lines", "afterimage"];
-const comp=["dynamic composition", "serene composition", "limited palette", "dynamic pose", "dynamic angle", "dark theme", "dark background"];
-// 
-// T = os cenários (aparecem no seletor "Cenário").
-//   n  nome que aparece na tela
-//   o  roupas (garota)        ob roupas (garoto)
-//   k  roupa obrigatória (garota)   kb roupa obrigatória (garoto)
-//   s  tags do cenário
-//   ban tags proibidas nesse cenário (tira toda tag que CONTÉM a palavra;
-//       com = na frente, só a tag exatamente igual: "=bra" não tira "braid")
-// Para criar um cenário novo: copie uma linha inteira { ... }, e mude.
-const T=[
-{n:"Cidade à noite",o:["business attire","white dress shirt","tailored blazer","pencil skirt","leather shoes","wristwatch","shoulder bag","small earrings"],s:["city street at night","glowing street lamps","shop windows","warm interior lighting","dry pavement","blurred pedestrians","bokeh lights","cinematic atmosphere"]},
-{n:"Café",o:["oversized cardigan","white blouse","ribbon","long skirt","knit scarf","wristwatch","glasses","small earrings"],s:["cozy cafe","window seat","wooden table","coffee cup","cake slice","potted plants","warm pendant lights","rainy window","quiet atmosphere"]},
-{n:"Medieval",k:["medieval dress"],kb:["tunic"],o:["corset","long sleeves","cape","leather belt","boots","pendant","hair ribbon", "corset dress", "bodice", "peasant blouse", "puffy sleeves", "bell sleeves", "surcoat", "tabard", "layered skirt", "lace-up", "hooded cloak", "gambeson", "chainmail", "leather armor", "bracers", "gauntlets", "greaves", "circlet", "tiara", "crown", "veil", "brooch", "amulet", "gold trim", "embroidery", "purse", "satchel", "thigh boots"],ob:["leather vest","cape","leather belt","gloves","boots","sword sheath","pauldron", "breastplate", "plate armor", "chainmail", "gambeson", "surcoat", "tabard", "hooded cloak", "bracers", "gauntlets", "greaves", "sword", "scabbard", "shield", "dagger"],s:["medieval castle courtyard","stone walls","wooden gates","banners","distant towers","cobblestone street","market stalls","torches","cloudy sky","atmospheric fog", "sword", "shield", "dagger", "scabbard"]},
-{n:"Fantasia",o:["fantasy outfit","cape","detached sleeves","thigh boots","fingerless gloves","belt","pauldron","ornate sword","alternate costume"],s:["ancient ruins","enchanted forest","glowing crystals","magical particles","mist","moonlight","fantasy atmosphere"]},
-{n:"Inverno",o:["winter coat","fur trim","knit scarf","earmuffs","gloves","long skirt","boots","pom pom \\(clothes\\)"],s:["snowy street","falling snow","christmas lights","bare trees","overcast sky","cold atmosphere","breath mist"]},
-{n:"Gótico",ban:["sunglasses","tinted eyewear","blue-tinted eyewear"],o:["gothic style","black lace dress","detached sleeves","choker","fingerless gloves","spiked bracelet","platform boots","chain"],s:["abandoned gothic church","cracked stone floor","black candles","moonlight through windows","floating dust particles","dark atmosphere","dramatic shadows"]},
-{n:"Campo de flores",o:["sundress","straw hat","ribbon","sandals","small earrings","bare shoulders","collarbone","wristwatch"],s:["blooming flower field","white flowers","tall grass","bright blue sky","fluffy clouds","golden sunlight","floating petals","serene atmosphere"]},
-{n:"Estilo japonês",o:["kimono","obi","hakama","ornate sash","wooden sandals","hair ornament","katana","ceremonial accessories"],s:["ancient japanese village","torii gate","cherry blossom trees","falling petals","paper lanterns","evening sky","light mist","warm lighting"]},
-{n:"Uniforme escolar",ban:["=bra","nudity","nipples","panties","panty shot","underwear","sports bra","red bra","covering breasts","breast hold","skindentation","bikini","revealing clothes","taut dress","microskirt","spread legs","licking lips","handcuffs","sideboob","underbust","cleavage","babydoll","chemise","nightgown","see-through","garter","huge breasts","bent over"],k:["school uniform"],kb:["school uniform"],o:["sailor collar","pleated skirt","neck ribbon","knee socks","loafers","school bag", "blazer", "cardigan", "sweater vest", "plaid skirt", "necktie", "collared shirt", "black thighhighs", "white socks", "hairclip"],s:["classroom","sunset through window","wooden desks","chalkboard","falling petals","nostalgic atmosphere", "hallway", "rooftop", "locker", "window", "curtains", "chair", "desk", "cherry blossoms", "afternoon", "school"]},
-{n:"Praia",o:["bikini", "sarong", "sun hat", "sunglasses", "bare shoulders", "collarbone", "anklet", "bracelet", "sandals", "blue bikini", "strapless bikini", "side-tie bikini bottom", "bandeau", "black one-piece swimsuit", "highleg swimsuit", "competition swimsuit", "cutout swimsuit"],ob:["swim trunks", "hawaiian shirt", "open shirt", "sunglasses", "sandals", "sun hat", "wristband"],s:["beach", "ocean", "sand", "palm trees", "waves", "seashell", "horizon", "blue sky", "sunny", "golden sunlight", "summer", "water", "water drops", "reflection"]}
-];
-// 
-// bT      roupas de garoto quando o cenário não tem as dele
-// traits  orelhas, chifres etc. sorteados (null = nada)
-// FAV     a favorita de exemplo (Kitagawa Marin)
-// RACE    tags de cada raça do seletor "Raça"
-// RACEX   extras de algumas raças
-const bT=["jacket","hooded jacket","open jacket","white shirt","scarf","belt","cargo pants","combat boots","fingerless gloves","wristband"];
-const traits=[null,null,null,["wolf girl","wolf ears","animal ear fluff","wolf tail"],["horns","demon horns","demon girl"],["animal ears","tail"]];
-const FAV={id:["kitagawa marin","red hair","long hair","two side up","blunt bangs","green eyes","pointy ears"],tr:["demon girl","demon horns","black horns","demon tail","demon wings","fangs"],det:["black nails","nail polish"],cl:["cosplay","long sleeves","frills"],ex:["smile","open mouth","blush","teeth"]};
-const RACE={fox:["fox girl","fox ears","fox tail","animal ear fluff"],angel:["angel wings","white wings","large wings","head wings","halo","feathers"],dragon:["dragon girl","horns","dragon tail","slit pupils","scales"],elf:["elf","elf ears","pointy ears"],demon:["demon girl","demon horns","demon tail","demon wings","fangs"],wolf:["wolf girl","wolf ears","wolf tail","animal ear fluff"],horse:["horse girl","horse ears","horse tail"],oni:["oni","oni horns","horns"],fairy:["fairy", "fairy wings", "butterfly wings", "translucent wings", "pointy ears"],tiger:["tiger girl", "tiger ears", "tiger tail", "animal ear fluff"]}
-const RACEX={demon:["curled horns", "large horns", "spade tail", "arrow tail"],dragon:["dragon horns"]};
-// 
-// SCADD = tags a mais somadas a alguns cenários.
-const SCADD={
-Fantasia:{o:["armor", "leather armor", "gauntlets", "bracers", "hooded cloak", "flowing cloak", "gold trim", "gem", "pendant", "amulet", "circlet", "tiara", "wide sleeves", "corset", "feathers", "hair flower", "staff"],s:["fireflies", "magic circle", "waterfall", "floating island", "glowing mushrooms", "crystals", "castle", "floating lights", "sparkles", "giant tree", "moonlit lake"]},
-Inverno:{o:["scarf", "coat", "long coat", "winter clothes", "mittens", "beanie", "sweater", "turtleneck", "hair ribbon", "pantyhose", "fur-trimmed coat"],s:["snowflakes", "frozen lake", "icicles", "snowy forest", "pine tree", "ice", "snowman", "footprints", "bokeh", "night", "street lamp", "log cabin"]},
-Gótico:{o:["gothic lolita", "corset", "lace trim", "lace-up boots", "black gloves", "veil", "cross necklace", "black nails", "black lipstick", "frills", "black cape", "layered skirt"],s:["stained glass", "gargoyle", "graveyard", "iron fence", "gothic architecture", "fog", "bats", "full moon", "candelabra", "chandelier", "crow", "rose petals", "tombstone", "cobweb"]}};
-T.forEach(t=>{const a=SCADD[t.n];if(a){["o","s"].forEach(k=>a[k].forEach(x=>{if(!t[k].includes(x))t[k].push(x);}));}});
-// 
-// Cenário Piscina, depois enche o seletor de cenários na tela.
-T.push({n:"Piscina",o:["blue bikini", "strapless bikini", "side-tie bikini bottom", "black bikini", "one-piece swimsuit", "highleg swimsuit", "see-through sleeves", "off shoulder", "bare shoulders", "collarbone", "hair ornament", "pearl earrings", "choker", "pendant", "jewelry", "sarong"],ob:["swim trunks", "open shirt", "towel around neck", "wristband", "necklace", "wet hair", "bare shoulders"],s:["swimming pool", "poolside", "pool ladder", "tile floor", "water", "water drops", "ripples", "reflection", "wet", "partially submerged", "night", "bokeh", "light particles", "blue theme", "glowing"]});
+// Enche o seletor de cenários na tela.
 T.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=t.n;$("scene").appendChild(o);});
-// 
-// Roupa livre (quando o cenário é sorteio ou "livre"):
-//   ONE peça única (vestido)  TOP parte de cima  BOT parte de baixo
-//   FOOT calçados  HAND mãos  DET detalhes  ACC acessórios
-//   LOC lugares  ENV detalhes do lugar
-const ONE=["dress", "short dress", "sleeveless dress", "black dress", "red dress", "white dress", "blue dress", "kimono", "yukata", "silk robe", "black bodysuit", "one-piece swimsuit", "swimsuit", "bikini", "santa dress", "santa costume", "halloween costume", "office lady", "cosplay", "corset", "nudity"],TOP=["shirt", "white shirt", "collared shirt", "sleeveless shirt", "tank top", "crop top", "turtleneck", "jacket", "coat", "blazer", "cardigan", "hoodie", "shrug \\(clothing\\)", "long sleeves", "short sleeves", "sleeveless", "puffy sleeves", "juliet sleeves", "bare shoulders", "collarbone", "asymmetrical clothes", "clothing cutout"],BOT=["skirt", "miniskirt", "black skirt", "pencil skirt", "pleated skirt", "shorts", "pants", "black pants"],FOOT=["boots", "thigh boots", "black footwear", "white footwear", "thighhighs", "striped thighhighs", "fishnet thighhighs", "fishnets", "pantyhose", "black pantyhose"],HAND=["gloves", "black gloves", "brown gloves", "elbow gloves", "fingerless gloves", "fur-trimmed gloves", "detached sleeves", "jacket around waist", "clothes around waist", "tattered clothes", "loosely tied"],DET=["fur trim", "fur collar", "lace", "lace trim", "frills", "striped clothes", "vertical-striped clothes", "animal print", "pom pom \\(clothes\\)", "o-ring", "chest belt", "arm strap", "belt", "black belt", "thigh strap", "bracer", "vambraces", "sash", "scarf", "white scarf", "ribbon", "hair ribbon", "neck ribbon", "red ribbon", "brooch", "bow", "pink bow", "purple bow", "green bow", "ear bow", "bowtie", "fur-trimmed legwear", "lace-trimmed legwear"],ACC=["choker", "black choker", "necklace", "star necklace", "jewelry", "earrings", "stud earrings", "hairband", "hairpin", "hair stick", "glasses", "round glasses", "sunglasses", "aviator sunglasses", "eyewear on head", "tinted eyewear", "hat", "santa hat", "pillbox hat", "garrison cap", "nurse cap", "earmuffs", "chain", "nail polish", "black nails", "basket", "katana", "sword", "ornate sword", "heart", "star \\(symbol\\)"],LOC=["indoors", "outdoors", "bedroom", "cafe", "rooftop", "city street", "hot spring", "flower field", "mountain view", "space", "nebula", "cherry blossom trees", "fruit tree", "simple background", "white background", "purple background", "blue background", "window"],ENV=["night", "day", "sunny", "autumn", "christmas", "halloween", "blue sky", "starry sky", "falling petals", "pink petals", "leaf", "steam rising", "sparkles", "mist", "clouds", "wind", "stone pathway", "wooden table", "potted plants"];
+// Roupa livre: peça única ou parte de cima + de baixo, mais calçado e acessórios.
 function freeOutfit(g){const base=g==="girl"&&Math.random()<.5?[pick(ONE)]:[pick(TOP),pick(g==="girl"?BOT:["pants","black pants","shorts"])];return [...base,pick(FOOT),...many(HAND,1),...many(DET,2),...many(ACC,2)];}
-// 
-// POSESETS  poses prontas em grupo (ex.: deitada + de costas)
-// BODY      tipo de corpo
-// DARING    toque de decote/pele que entra mesmo com o modo ousado desligado
-//           (as que estão em OUS_SO, logo abaixo, saem quando ele está desligado)
-const POSESETS=[["lying", "on back", "looking at viewer"], ["lying", "on side", "head rest", "looking at viewer"], ["lying", "on stomach", "looking at viewer"], ["lying", "on back", "arms up", "closed eyes"], ["sleeping", "closed eyes", "lying", "on side"], ["dozing", "closed eyes", "sitting", "head rest"], ["reclining", "looking at viewer"], ["stretching", "arms up", "yawning", "covered nipples"]];
-const BODY=["toned", "tall female", "mature female", "wide hips", "thick thighs", "muscular female", "small breasts", "medium breasts", "large breasts", "huge breasts"],DARING=["cleavage", "midriff", "navel", "bare back", "off-shoulder", "strapless", "halterneck", "side slit", "thighs", "high heels", "highleg"];
-//
-// MODO OUSADO (caixinha na engrenagem)
-//   OUS_SO       só aparecem com o modo ligado. Desligado, saem do prompt mesmo
-//                que estejam em outra lista.
-//   OUS_POSE_G   poses e expressões a mais no modo ligado (garota)   OUS_POSE_B (garoto)
-//   OUS_ROUPA_G  roupas a mais no modo ligado (garota)               OUS_ROUPA_B (garoto)
-//   No modo ligado entram 2 de cada lista de pose e 2 de cada lista de roupa.
-//   Tag nova ousada: coloque na lista de pose ou roupa E também em OUS_SO.
-const OUS_SO=["sideboob","babydoll","chemise","nightgown","underbust","red bra","cleavage","cleavage cutout","midriff","navel","crop top","short shorts","halterneck","see-through",
- "nudity","covered nipples","wet clothes","huge breasts","bent over","thighs","highleg",
- "fisheye","panties","frilled panties","black panties","underwear","bra","sports bra","covering breasts","breast hold","skindentation","untied bikini","string bikini","eyepatch bikini","revealing clothes","taut dress","microskirt","covered navel","panty shot","spread legs","licking lips","handcuffs"];
-const OUS_POSE_G=["hand on own hip","looking back","arched back","hand in own hair","leaning forward","half-closed eyes","seductive smile","parted lips","bare shoulders",
- "fisheye","covered nipples","covering breasts","breast hold","skindentation","panty shot","spread legs","licking lips"];
-const OUS_POSE_B=["hand in own hair","looking back","half-closed eyes","smirk","collarbone","fisheye","licking lips"];
-const OUS_ROUPA_G=["babydoll","chemise","nightgown","sideboob","underbust","red bra","cleavage","off shoulder","midriff","crop top","short shorts","miniskirt","halterneck","backless dress","lace trim","thighhighs","garter straps",
- "nudity","panties","frilled panties","black panties","underwear","bra","sports bra","untied bikini","string bikini","eyepatch bikini","revealing clothes","taut dress","microskirt","covered navel","handcuffs"];
-const OUS_ROUPA_B=["open shirt","unbuttoned shirt","rolled-up sleeves","loose tie"];
+// Pose solta ou um grupo pronto (POSESETS); corpo; toque de decote (DARING).
 function pose(){return Math.random()<.3?pick(POSESETS):[pick(looks),pick(poses)];}
+// Cor das peças: a que vem sem cor ganha uma tag a mais ("kimono" -> "kimono, red kimono").
+// Duas cores por roupa, para combinar. Peça que já tem cor fica como está.
+const COR_RX=/\b(black|white|grey|red|pink|purple|blue|green|yellow|orange|brown|aqua|gold|silver|beige)\b/;
+const COR_PECA=[[/short kimono|furisode|kimono/,"kimono"],[/yukata/,"yukata"],[/hakama/,"hakama"],[/haori/,"haori"],[/dress|gown/,"dress"],[/skirt/,"skirt"],[/shorts/,"shorts"],[/^(cargo )?pants$/,"pants"],[/cardigan/,"cardigan"],[/sweater(?! vest)|turtleneck/,"sweater"],[/\bvest\b/,"vest"],[/blazer|jacket/,"jacket"],[/coat/,"coat"],[/hoodie/,"hoodie"],[/shirt|blouse/,"shirt"],[/capelet/,"capelet"],[/\bcape\b|cloak/,"cape"],[/corset/,"corset"],[/bodysuit/,"bodysuit"],[/one-piece swimsuit/,"one-piece swimsuit"],[/bikini/,"bikini"],[/sarong/,"sarong"],[/\bobi\b/,"obi"],[/scarf/,"scarf"],[/tunic/,"tunic"]];
+function corRoupa(cl){const c1=pick(CORES),c2=pick((Math.random()<NEUTRA_P?CORES_NEUTRAS:CORES).filter(x=>x!==c1)),p=[c1,c2],peca=x=>{const m=COR_PECA.find(([re])=>re.test(x)&&!/ (trim|print|collar)/.test(x)&&!/around waist|bikini bottom/.test(x));return m?m[1]:null;};
+ const feito=new Set(cl.filter(x=>COR_RX.test(x)).map(peca).filter(Boolean)),out=[];let n=0;
+ cl.forEach(x=>{out.push(x);const k=peca(x);if(!k||feito.has(k)||COR_RX.test(x)||/uniform|denim/.test(x)||n>=3)return;feito.add(k);out.push(p[n++%2]+" "+k);});return out;}
+// Tom de pele (lista SKIN). Para garoto, troca "female" por "male".
+function skinTags(g){return Math.random()<SKIN_P?pick(SKIN).map(x=>g==="girl"?x:x.replace("female","male")):[];}
 function bodyTags(g){if(g!=="girl")return Math.random()<.4?[pick(["muscular male","tall"])]:[];return [...(Math.random()<.7?[pick(BODY)]:[]),...(Math.random()<.136?["curvy"]:[])];}
+// Raça: as tags fixas (RACE) e uma opção de cada detalhe (RACEV). O que a raça define
+// (pele, olhos, pupila) tira o que o sorteio tinha escolhido, para não brigar.
+function addRace(who,r){const v=(RACEV[r]||[]).flatMap(o=>pick(o)),R=[...RACE[r],...v],has=re=>v.some(x=>re.test(x));
+ const eyes=has(/ eyes$/),skin=has(/ skin$|^tan$/),pup=R.some(x=>/ pupils$/.test(x));
+ return [...new Set([...who.filter(x=>!(eyes&&(/ eyes$/.test(x)&&ecol.includes(x)||x==="heterochromia"||x==="gradient eyes"))&&!(skin&&/^(pale|fair|dark|tan|colored) skin$|^tan$|^dark-skinned /.test(x))&&!(pup&&/ pupils$/.test(x))),...R])];}
 function dar(g){return g==="girl"&&Math.random()<.6?many(DARING,2):[];}
-// 
-// EXTRA3 a EXTRA6: tags que entraram em versões novas.
-// Cada linha diz [lista, [tags novas]]: as novas vão para aquela lista.
-const EXTRA3=[[looks,["looking to the side"]],[exps,["expressionless", "half-closed eyes", ":p", ";p"]],[faces,["heterochromia", "diamond-shaped pupils", "symbol-shaped pupils", "forehead tattoo"]],[hcol,["orange hair"]],[hairs,["one side up"]],[hairx,["antenna hair", "hair intakes"]],[depth,["blurry foreground", "blurry"]],[ONE,["frilled dress", "nun", "magical girl", "red dress", "white dress"]],[TOP,["camisole", "capelet", "black capelet", "frilled capelet", "black jacket", "sleeveless shirt"]],[BOT,["denim shorts", "black skirt"]],[FOOT,["white thighhighs", "black pantyhose", "pantyhose"]],[HAND,["wrist cuffs", "purple wrist cuffs", "single detached sleeve", "pink gloves"]],[DET,["blue neckerchief", "neckerchief", "heart brooch", "gem", "cross", "diamond \\(shape\\)", "heart", "frills"]],[ACC,["beret", "nun headdress", "veil", "purple veil", "white veil", "heart earrings", "diamond hairband", "blue-tinted eyewear", "round eyewear", "denim", "staff", "holding staff", "chalice", "holding cup"]],[ENV,["cherry blossoms", "sky", "butterfly", "blue butterfly", "bug"]]];
-EXTRA3.forEach(([a,x])=>x.forEach(t=>{if(!a.includes(t))a.push(t);}));
-const EXTRA4=[[hcol,["green hair"]],[hairs,["bob cut", "side ponytail", "low twintails"]],[exps,["light smile"]],[poses,["hand on headphones", "adjusting headphones", "arm at side", "contrapposto", "hand on own hip"]],[comp,["pink theme"]],[TOP,["pink shirt", "t-shirt", "print shirt"]],[BOT,["red shorts", "pink shorts", "short shorts", "dolphin shorts", "cuffed shorts"]],[FOOT,["sneakers", "pink sneakers", "white sneakers", "red sneakers", "shoes", "red footwear", "pink footwear", "grey footwear"]],[DET,["clothes writing", "belt pouch", "pouch", "strap", "drawstring", "bare legs", "lipstick", "ear piercing"]],[ACC,["headphones", "pink headphones", "animal ear headphones", "headphones around neck", "bag", "handbag", "duffel bag", "suitcase", "holding bag", "holding suitcase"]],[ENV,["beige background", "grey background", "floating leaves", "leaves"]]];
-EXTRA4.forEach(([a,x])=>x.forEach(t=>{if(!a.includes(t))a.push(t);}));
-const EXTRA5=[[exps,["tired", "light blush", "wink"]],[TOP,["white jacket", "collared jacket", "cropped jacket", "oversized clothes", "red turtleneck", "see-through", "see-through sleeves", "black shirt", "off shoulder", "off-shoulder shirt", "pink cardigan", "cropped cardigan", "pink jacket"]],[DET,["high collar", "cleavage cutout", "wide belt", "belt buckle", "coral", "pearl \\(gemstone\\)", "wet", "wet clothes", "gold trim", "sideboob", "green nails", "hexagon pattern", "body markings", "iridescent", "sleeves past wrists", "spaghetti strap"]],[FOOT,["grey pantyhose", "pink thighhighs"]],[ACC,["bell", "neck bell", "jingle bell", "red earrings", "hairclip", "crown", "hair feathers", "pearl earrings", "hair flower", "blue flower", "maid headdress", "frilled hairband", "visor cap", "drop earrings", "star earrings", "dangle earrings", "bangle", "flower", "pink flower", "blue ribbon"]],[hcol,["streaked hair"]],[poses,["kneeling", "partially submerged", "head down", "reaching", "finger to mouth", "index finger raised"]],[depth,["bokeh"]],[comp,["blue theme", "pastel colors"]],[cams,["close-up"]],[faces,["facial mark", "shiny skin", "shiny hair", "eyeshadow"]],[hairx,["hair over shoulder"]],[lights,["backlighting", "light rays", "sunlight", "sunbeam"]],[ENV,["tree", "branch", "abstract background", "gradient background", "splashing"]],[ONE,["babydoll", "chemise", "nightgown", "black one-piece swimsuit", "highleg swimsuit", "competition swimsuit", "cutout swimsuit", "light blue dress"]],[BOT,["pink skirt"]],[BODY,["tan"]]];
-EXTRA5.forEach(([a,x])=>x.forEach(t=>{if(!a.includes(t))a.push(t);}));
-const EXTRA6=[[DET,["red bra", "underbust", "sideboob", "babydoll", "chemise", "nightgown"]]];
-EXTRA6.forEach(([a,x])=>x.forEach(t=>{if(!a.includes(t))a.push(t);}));
+// Tags adicionadas pelo Garimpo de tags (garimpo.html). Ficam no ComfyUI, em
+// output/gerador/tags.json, e numa cópia no navegador (chave "tags_extra").
+// Entram por cima das listas do listas.js. As marcadas como ousadas vão
+// também para OUS_SO e nunca entram no cenário Uniforme escolar.
+const TX_LISTS={cams,views,looks,poses,exps,hairs,hairx,hcol,ecol,faces,BODY,ONE,TOP,BOT,FOOT,HAND,DET,ACC,LOC,ENV,lights,depth,comp};
+const TX_OUS=new Set();
+function txMerge(j){if(!j||typeof j!=="object")return;const a=j.add||{};
+ for(const n in a){const L=TX_LISTS[n];if(L&&Array.isArray(a[n]))a[n].forEach(t=>{if(typeof t==="string"&&t&&!/\):|:\d/.test(t)&&!L.includes(t))L.push(t);});}
+ (Array.isArray(j.ous)?j.ous:[]).forEach(t=>{if(typeof t!=="string")return;if(!OUS_SO.includes(t))OUS_SO.push(t);TX_OUS.add(t);});}
+try{txMerge(JSON.parse(localStorage.getItem("tags_extra")||"null"));}catch(e){}
+// Busca a versão da pasta do ComfyUI (chamada no fim do arquivo).
+function txSync(){fetch(ulBase()+"/view?"+new URLSearchParams({filename:"tags.json",subfolder:"gerador",type:"output",t:Date.now()}),{cache:"no-store"})
+ .then(r=>r.ok?r.json():null).then(j=>{if(!j)return;txMerge(j);UL_MAP=null;try{localStorage.setItem("tags_extra",JSON.stringify(j));}catch(e){}}).catch(()=>{});}
 
 // ══════════════════════════════════════════════════════════════════
 // PARTE 5 · FAVORITAS
@@ -750,7 +682,7 @@ const RX_HEADWEAR=/hair|\bears?\b|earring|\bhat\b|\bcap\b|beret|beanie|hood|helm
 const RX_LOWWEAR=/skirt|pants|shorts|trousers|hakama|jeans|leggings|legwear|thighhigh|socks|stocking|pantyhose|tights|boots|shoes|sandals|heels|footwear|sneakers|loafers|garter|anklet|fishnet|sarong|swim trunks|bikini bottom|bare legs|thigh strap|side slit|highleg|\bthighs\b|panties|underwear/;
 const RX_FEET=/boots|shoes|sandals|heels|footwear|sneakers|loafers|socks|anklet|kneehigh|barefoot|\bfeet\b/;
 const RX_LEGPOSE=/legs|squatting|crouching|kneeling|sitting|lying|^on (back|side|stomach)$|reclining|walking|midair|standing|contrapposto|bent over|thighs|wide hips|panty shot|skindentation|partially submerged|\bfeet\b|barefoot/;
-const RX_BODYPOSE=/\bhands?\b|\barms?\b|pointing|^(v|w|double v|double w)$|claw pose|holding|finger|reaching|outstretched|adjusting|stretching|arched back|leaning|breast|cleavage|midriff|navel|curvy|muscular|toned|bare back|\btall\b|sideboob|underbust|\btail\b/;
+const RX_BODYPOSE=/\bhands?\b|\barms?\b|pointing|^(v|w|double v|double w)$|claw pose|holding|finger|reaching|outstretched|adjusting|stretching|arched back|leaning|breast|cleavage|midriff|navel|curvy|muscular|toned|bare back|\btall\b|sideboob|underbust|\btail\b|\bclaws\b|\bgourd\b/;
 function frameKeep(t,lv,kind){
  const k=String(t).toLowerCase();
  if(lv==="full")return true;
@@ -768,17 +700,20 @@ function make(){
  const fav=mode==="fav", F=fav?curF():null, g=mode==="rand"?pick(["girl","boy"]):(fav?(F?F.g:"girl"):mode), sc=$("scene").value, free=sc==="free", t=free?{n:"Livre",o:[],s:[]}:(sc===""?pick(T):T[+sc]), to=(sc===""||free||$("match").checked)?t:pick(T);
  const tag=g==="girl"?"1girl":"1boy";
  const fr=$("frame").value,camt=()=>({portrait:["portrait"],upper:["upper body"],both:["portrait","upper body"],cowboy:["cowboy shot"],full:["full body"]}[fr]||[pick(cams)]);
- let who=[tag,"solo",...camt(),pick(views),...pose(),pick(exps),pick(hcol),pick(hairs),...many(hairx,2),pick(ecol),...many(faces,2),...bodyTags(g),...many(depth,2)];
+ let who=[tag,"solo",...camt(),pick(views),...pose(),pick(exps),pick(hcol),pick(hairs),...many(hairx,2),pick(ecol),...many(faces,2),...skinTags(g),...bodyTags(g),...many(depth,2)];
  if(fav&&F){who=[tag,"solo",...camt(),pick(views),...pose(),...(F.ex||[pick(exps)]),...F.who,...many(depth,1)];}
  else if(fav){who=[tag,"solo",...FAV.id,...camt(),pick(views),...pose(),...FAV.ex,...FAV.tr,...FAV.det,pick(hairx),...many(depth,1)];}
- else{const rc=$("race").value; if(rc)who.push(...RACE[rc],...many(RACEX[rc]||[],2)); else{const tr=pick([null,null,null,null,...Object.values(RACE)]); if(tr&&g==="girl")who.push(...tr);}}
+ else{const rc=$("race").value; if(rc)who=addRace(who,rc); else{const tr=pick([null,null,null,null,...Object.keys(RACE)]); if(tr&&g==="girl")who=addRace(who,tr);}}
  const out=g==="girl"?to.o:(to.ob||[...many(bT,4),...to.o.slice(0,3)]);
- const clothes=fav&&F&&$("fkeep").checked?F.cl:(fav&&!F)?[...FAV.cl,...many([...DET,...ACC],3)]:(free?[...freeOutfit(g),...dar(g)]:[...(g==="girl"?(to.k||[]):(to.kb||[])),...many(out,Math.min(7,out.length)),...many([...DET,...ACC],2),...dar(g)]);
+ let clothes=fav&&F&&$("fkeep").checked?F.cl:(fav&&!F)?[...FAV.cl,...many([...DET,...ACC],3)]:(free?[...freeOutfit(g),...dar(g)]:[...(g==="girl"?(to.k||[]):(to.kb||[])),...(g==="girl"&&to.v?[...pick(to.v),...many(to.va,3)]:many(out,Math.min(7,out.length))),...many([...DET,...ACC],2),...dar(g)]);
  const scene=free?[pick(LOC),...many(ENV,3),...many(lights,2),pick(comp)]:[...many(t.s,Math.min(6,t.s.length)),...many(lights,2),pick(comp)];
- // Modo ousado: listas OUS_ na PARTE 4.
- const bold=$("bold").checked,SUG=new Set(OUS_SO);
- if(bold&&!(fav&&F&&$("fkeep").checked)){who.push(...many(g==="girl"?OUS_POSE_G:OUS_POSE_B,2));clothes.push(...many(g==="girl"?OUS_ROUPA_G:OUS_ROUPA_B,2));}
- const BANS=new Set([...(t.ban||[]),...(to.ban||[])]),F2=a=>a.filter(x=>!BANS.has("="+x)&&![...BANS].some(b=>x.includes(b))&&(bold||!SUG.has(x)));
+ // Modo ousado: listas OUS_ no listas.js. Com uniforme escolar ele fica sempre desligado.
+ const ESC=[t,to].some(z=>z&&z.n==="Uniforme escolar")||clothes.some(x=>/school uniform|serafuku|sailor collar/.test(x));
+ const bold=$("bold").checked&&!ESC,SUG=new Set(OUS_SO),mar=free||to.n==="Praia"||to.n==="Piscina";
+ if(bold&&!(fav&&F&&$("fkeep").checked)){who.push(...many(g==="girl"?OUS_POSE_G:OUS_POSE_B,2));clothes.push(...many(g==="girl"?OUS_ROUPA_G.filter(x=>mar||!/bikini/.test(x)):OUS_ROUPA_B,2));
+  if(free&&g==="girl"&&Math.random()<OUS_CAMISOLA_P)clothes.push(pick(OUS_CAMISOLA));}
+ if(!fav)clothes=corRoupa(clothes);
+ const BANS=new Set([...(t.ban||[]),...(to.ban||[])]),F2=a=>a.filter(x=>!(ESC&&(TX_OUS.has(x)||DARING.includes(x)||/breasts|thick thighs|wide hips|curvy/.test(x)))&&!BANS.has("="+x)&&![...BANS].some(b=>x.includes(b))&&(bold||!SUG.has(x)));
  if(fr==="bg"){const sc2=free?[pick(LOC),...many(ENV,4),...many(lights,2),pick(comp)]:[...many(t.s,Math.min(7,t.s.length)),...many(lights,2),pick(comp)];
   return {txt:[(bold?pf().q:"general, "+pf().q),"",["no humans","scenery",...many(depth,2)].join(", ")+",","",sc2.join(", ")].join("\n"),theme:t.n};}
  // Caixinha desligada: volta o sorteio antigo, com roupa e pose do corpo todo em qualquer enquadramento.
@@ -847,13 +782,16 @@ async function send(snap){
  w["3"].inputs.seed=snap.s3;w["24"].inputs.seed=snap.s24;w["58"].inputs.seed=snap.s58;
  if(snap.up)upWire(w,snap);else if(snap.hf)hfWire(w,snap);
  wsOpen();st.textContent="Enviando...";const card=mkCard(snap);card._t0=Date.now();$("res").prepend(card);pgMake(card,"Enviando...");
+ // O app escolhe o número do pedido e anota antes de enviar: se você sair agora, ele acha a imagem depois.
+ const B0=$("url").value.replace(/\/$/,""),pid0=newPid();if(pid0){card._pend=pid0;pendAdd(pid0,snap,B0);}
  try{
-  const res=await fetch($("url").value.replace(/\/$/,"")+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:w,client_id:CID})});
+  const res=await fetch($("url").value.replace(/\/$/,"")+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({prompt:w,client_id:CID,...(pid0?{prompt_id:pid0}:{})})});
   const d=await res.json().catch(()=>({}));
-  if(res.ok){card.dataset.pid=d.prompt_id;if(!card.isConnected){cancelJob(d.prompt_id);return;}pgReg(card,d.prompt_id);poll(d.prompt_id,$("url").value.replace(/\/$/,""),card);}else{card.remove();const tx=JSON.stringify(d),ck=snap.ck||CK_DEF,bad=/not in|value_not_in_list/.test(tx)?[...fxFiles(snap),ck].filter(n=>tx.includes(JSON.stringify(n).slice(1,-1))):[];
+  if(!res.ok||d.prompt_id!==pid0)pendDel(pid0);
+  if(res.ok){card.dataset.pid=d.prompt_id;if(!card.isConnected){pendDel(pid0);cancelJob(d.prompt_id);return;}card._pend=d.prompt_id;pendAdd(d.prompt_id,snap,B0);pgReg(card,d.prompt_id);poll(d.prompt_id,$("url").value.replace(/\/$/,""),card);}else{card.remove();const tx=JSON.stringify(d),ck=snap.ck||CK_DEF,bad=/not in|value_not_in_list/.test(tx)?[...fxFiles(snap),ck].filter(n=>tx.includes(JSON.stringify(n).slice(1,-1))):[];
    if(bad.length){CHK_T=0;if(await fxLists(true))fxApply();fxModal(bad.filter(n=>n!==ck),bad.includes(ck)?ck:null);return false;}
    st.textContent="O ComfyUI recusou o workflow: "+(d.error&&d.error.message||res.status);}
- }catch(e){card.remove();st.textContent="Não consegui falar com o ComfyUI. Confira se ele está aberto e foi iniciado com --enable-cors-header \"*\".";}
+ }catch(e){if(LEAVING)return;pendDel(pid0);card.remove();st.textContent="Não consegui falar com o ComfyUI. Confira se ele está aberto e foi iniciado com --enable-cors-header \"*\".";}
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -892,6 +830,7 @@ function vbuild(){
  const fb=document.createElement("button");fb.type="button";
  const fon=isFav(card);fb.innerHTML='<iconify-icon icon="'+(fon?"mdi:star":"mdi:star-outline")+'" width="16" height="16"></iconify-icon>'+(fon?"Nos favoritos":"Favoritar");
  fb.onclick=async()=>{await toggleFav(card);if(VC===card)vbuild();};VA.appendChild(fb);
+ if(card._im){const hb=document.createElement("button");hb.type="button";const on=GL_KEYS.has(glKey(card._im));hb.innerHTML='<iconify-icon icon="'+(on?"mdi:heart":"mdi:heart-outline")+'" width="16" height="16"></iconify-icon>'+(on?"Na galeria":"Guardar na galeria");hb.onclick=()=>glToggle(card,hb);VA.appendChild(hb);}
  const mk=(n,t,f)=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(n,16)+t;b.onclick=()=>{closeNow();f();};VA.appendChild(b);};
  {const cb=document.createElement("button");cb.type="button";cb.innerHTML=ic("copy",16)+"Copiar prompt";cb.onclick=()=>copyPrompt(sn,cb,1);VA.appendChild(cb);}
  if(!sn.up&&!sn.hf)mk("wand-sparkles","Hires fix",()=>hfSend(card));
@@ -1008,7 +947,7 @@ function durAvg(sp){try{const a=JSON.parse(localStorage.getItem(durKey(sp))||"[]
 function durAdd(sp,ms){try{const a=JSON.parse(localStorage.getItem(durKey(sp))||"[]");a.push(ms);localStorage.setItem(durKey(sp),JSON.stringify(a.slice(-8)));}catch(e){}}
 const fmtT=ms=>{const s=Math.round(ms/1000);return s<90?s+" s":Math.round(s/60)+" min";};
 function queueStatus(sp){const n=$("res").querySelectorAll(".sk").length;if(!n)return false;const a=durAvg(sp);$("st").textContent="Na fila: "+n+(n>1?" imagens":" imagem")+(a?". Estimativa: "+fmtT(a*n)+".":".");return true;}
-function imgDone(card){const sn=card._snap;if(!card._t0)return;const t=Date.now();if(sn)durAdd(sn.hf?"hf":sn.up?(sn.upd?"upd":"up"):sn.sp||"",t-Math.max(card._t0,LASTFIN));LASTFIN=t;DONEIMG=true;queueStatus(sn&&sn.sp);}
+function imgDone(card){const sn=card._snap;if(card._res){card._res=false;DONEIMG=true;return;}if(!card._t0)return;const t=Date.now();if(sn)durAdd(sn.hf?"hf":sn.up?(sn.upd?"upd":"up"):sn.sp||"",t-Math.max(card._t0,LASTFIN));LASTFIN=t;DONEIMG=true;queueStatus(sn&&sn.sp);}
 // 
 // Tecla Espaço = GENERATE.
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||!VW.hidden)return;const t=e.target,tg=t&&t.tagName;if(["INPUT","TEXTAREA","SELECT","BUTTON","SUMMARY","A"].includes(tg)||(t&&t.isContentEditable))return;e.preventDefault();$("gen").click();});
@@ -1036,11 +975,11 @@ function ulMap(){
  if(UL_MAP)return UL_MAP;
  const M=new Map(),put=(v,p)=>{if(Array.isArray(v))v.forEach(x=>put(x,p));else if(typeof v==="string"){const k=ulNorm(v);if(k&&!M.has(k))M.set(k,p);}};
  const G=n=>{try{return Function("return "+n)();}catch(e){return null;}};
- ["cams","views","looks","poses","exps","hairs","hairx","hcol","ecol","faces","traits","BODY","POSESETS"].forEach(n=>put(G(n),"who"));
+ ["cams","views","looks","poses","exps","hairs","hairx","hcol","ecol","faces","traits","SKIN","BODY","POSESETS"].forEach(n=>put(G(n),"who"));
  ["ONE","TOP","BOT","FOOT","HAND","DET","ACC","bT","DARING"].forEach(n=>put(G(n),"cl"));
  ["depth","lights","comp","LOC","ENV"].forEach(n=>put(G(n),"sc"));
- const TT=G("T");if(Array.isArray(TT))TT.forEach(t=>{put(t.o,"cl");put(t.ob,"cl");put(t.k,"cl");put(t.kb,"cl");put(t.s,"sc");});
- const R=G("RACE");if(R)Object.values(R).forEach(v=>put(v,"who"));
+ const TT=G("T");if(Array.isArray(TT))TT.forEach(t=>{put(t.o,"cl");put(t.ob,"cl");put(t.k,"cl");put(t.kb,"cl");put(t.s,"sc");put(t.v,"cl");put(t.va,"cl");});
+ const R=G("RACE");if(R)Object.values(R).forEach(v=>put(v,"who"));const RV=G("RACEV");if(RV)Object.values(RV).forEach(v=>put(v,"who"));
  return UL_MAP=M;
 }
 function ulClass(t){
@@ -1555,7 +1494,8 @@ $("bkfile").onchange=async()=>{
 // e posição na fila em cada card.
 // STAGE = nomes das etapas que aparecem na barra.
 // ══════════════════════════════════════════════════════════════════
-const CID=window.crypto&&crypto.randomUUID?crypto.randomUUID():"c"+Date.now()+Math.random().toString(16).slice(2);
+let CID="";try{CID=sessionStorage.getItem("cid")||"";}catch(e){}
+if(!CID){CID=window.crypto&&crypto.randomUUID?crypto.randomUUID():"c"+Date.now()+Math.random().toString(16).slice(2);try{sessionStorage.setItem("cid",CID);}catch(e){}}
 const PCARD=new Map(),PST=new Map();
 let WS=null,WS_URL="",WS_OK=false,WS_T=0,WS_D=2000,RUN=null,QPOS_P=0;
 const STAGE={"90":"Carregando imagem","3":"Gerando","24":"Hires fix","58":"Tile upscale","19":"Upscale (modelo)","21":"Redimensionando","23":"Codificando","10":"Decodificando","25":"Decodificando","6":"Carregando modelo","15":"Carregando LoRAs","33":"Carregando LoRA","20":"Carregando upscaler","57":"Salvando","65":"Prévia"};
@@ -1600,7 +1540,8 @@ function wsBin(buf){
  if(ev===1){const it=v.getUint32(4);pvSet(RUN,new Blob([buf.slice(8)],{type:it===2?"image/png":"image/jpeg"}));}
  else if(ev===4){const n=v.getUint32(4);let m={};try{m=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,n)));}catch(e){}pvSet(m.prompt_id||RUN,new Blob([buf.slice(8+n)],{type:m.image_type||"image/jpeg"}));}
 }
-$("url").addEventListener("change",()=>{if(WS)wsOpen();});
+try{const u=localStorage.getItem("cfy_url");if(u)$("url").value=u;}catch(e){}
+$("url").addEventListener("change",()=>{try{localStorage.setItem("cfy_url",$("url").value);}catch(e){}if(WS)wsOpen();});
 
 
 // ══════════════════════════════════════════════════════════════════
@@ -1614,34 +1555,49 @@ function mkCard(snap){
  const card=document.createElement("div");card.className="card";card._snap=snap;card.style.aspectRatio=pfDims(snap).join("/");
  const sk=document.createElement("div");sk.className="sk";sk.setAttribute("aria-hidden","true");
  const xb=document.createElement("button");xb.className="x";xb.innerHTML='<iconify-icon icon="lucide:x" width="16" height="16"></iconify-icon>';xb.setAttribute("aria-label","Remover imagem");
- xb.onclick=()=>{const pid=card.dataset.pid,busy=card.querySelector(".sk");const aft=animRemove(card);card.remove();pgDrop(card);if(aft)aft();if(card._id){HIST=HIST.filter(h=>h.id!==card._id);saveH();}if(busy&&pid)cancelJob(pid);};
+ xb.onclick=()=>{const pid=card.dataset.pid,busy=card.querySelector(".sk");const aft=animRemove(card);card.remove();pgDrop(card);pendDel(card._pend);if(aft)aft();if(card._id){HIST=HIST.filter(h=>h.id!==card._id);saveH();}if(busy&&pid)cancelJob(pid);};
  card.append(sk,xb);return card;
 }
 function showImg(card,im){
  card._im=im;const u=$("url").value.replace(/\/$/,"")+"/view?"+new URLSearchParams({filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"});
  const a=document.createElement("a");a.href=u;card._u=u;a.onclick=e=>{e.preventDefault();openV(card);};const g=document.createElement("img");g.alt="Imagem gerada";a.appendChild(g);
- g.onload=()=>{const k=card.querySelector(".sk");if(k)k.replaceWith(a);pgDrop(card);animIn(card,card._d);imgDone(card);const sn=card._snap;if(sn&&!card.querySelector(".fv"))mkStar(card);
+ g.onload=()=>{const k=card.querySelector(".sk");if(k)k.replaceWith(a);pgDrop(card);animIn(card,card._d);imgDone(card);const sn=card._snap;if(sn&&!card.querySelector(".fv"))mkStar(card);if(!card.querySelector(".gh"))mkHeart(card);
   if(sn&&sn.text&&!card.querySelector(".cp")){const c=document.createElement("button");c.className="up cp";c.type="button";c.innerHTML='<iconify-icon icon="lucide:copy" width="13" height="13"></iconify-icon>Prompt';c.title="Copiar o prompt desta imagem";c.onclick=e=>{e.stopPropagation();copyPrompt(sn,c);};card.appendChild(c);}
   if(sn&&!sn.up&&!card.querySelector(".up:not(.cp)")){const b=document.createElement("button");b.className="up";b.innerHTML='<iconify-icon icon="lucide:maximize-2" width="13" height="13"></iconify-icon>Upscale';b.title="Aumentar esta imagem pronta, sem gerar de novo";b.onclick=()=>upSend(card);card.appendChild(b);}};
  g.onerror=()=>card.remove();
  g.src=u;
 }
 HIST.forEach((h,i)=>{const c=mkCard(h.snap);c._id=h.id;c._d=Math.min(i,12)*50;$("res").appendChild(c);showImg(c,h.im);});
-$("clr").onclick=()=>{if(!confirm("Remover todas as imagens da tela?"))return;$("res").innerHTML="";HIST=[];saveH();};
+$("clr").onclick=()=>{if(!confirm("Remover todas as imagens da tela?"))return;$("res").innerHTML="";HIST=[];saveH();pendSave([]);};
+// Pedidos enviados e ainda não prontos (chave "pend"). Se você sair da página, recarregar
+// ou fechar o navegador, eles voltam para a tela na próxima vez que o gerador abrir.
+let LEAVING=false;addEventListener("pagehide",()=>{LEAVING=true;});addEventListener("pageshow",()=>{LEAVING=false;});addEventListener("beforeunload",()=>{LEAVING=true;setTimeout(()=>{LEAVING=false;},3000);});
+function newPid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join("-");}
+function pendGet(){try{const a=JSON.parse(localStorage.getItem("pend")||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+function pendSave(a){try{localStorage.setItem("pend",JSON.stringify(a.slice(-100)));}catch(e){}}
+function pendAdd(pid,snap,base){const a=pendGet();if(!a.some(x=>x.pid===pid)){a.push({pid,snap,base,t:Date.now()});pendSave(a);}}
+function pendDel(pid){if(pid)pendSave(pendGet().filter(x=>x.pid!==pid));}
+// Outra aba pode ter guardado imagens: parte sempre do histórico salvo.
+function histSync(){try{const a=JSON.parse(localStorage.getItem("hist")||"null");if(Array.isArray(a))HIST=a;}catch(e){}}
+function pendResume(){const L=pendGet().filter(x=>x&&x.pid&&x.snap&&Date.now()-x.t<3*864e5&&!HIST.some(h=>h.pid===x.pid));pendSave(L);if(!L.length)return;
+ L.forEach(x=>{const c=mkCard(x.snap);c._res=true;c._pend=x.pid;c.dataset.pid=x.pid;$("res").prepend(c);pgMake(c,"Retomando...");pgReg(c,x.pid);poll(x.pid,x.base,c);});wsOpen();}
 async function poll(id,base,card){
- const st=$("st");let t0=Date.now();
- st.textContent="Gerando...";
+ const st=$("st");let t0=Date.now(),miss=0;
+ st.textContent=card._res?"Retomando as imagens que estavam sendo geradas...":"Gerando...";
  while(card.isConnected){
   try{
    const h=await (await fetch(base+"/history/"+id)).json();
    const o=h[id]&&h[id].outputs;
    if(o){const im=((o["57"]||{}).images||[])[0]||Object.values(o).flatMap(x=>x.images||[]).pop();
-    if(im){card._id=Date.now()+Math.random();HIST.unshift({id:card._id,snap:card._snap,im:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"}});saveH();showImg(card,im);
+    if(im){histSync();const ja=HIST.find(x=>x.pid===id);card._id=ja?ja.id:Date.now()+Math.random();if(!ja)HIST.unshift({id:card._id,pid:id,snap:card._snap,im:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"}});saveH();pendDel(id);showImg(card,im);
      if(card.isConnected)st.textContent="Pronto. Clique na imagem para abrir em tamanho real.";return;}}
-   if(h[id]&&h[id].status&&h[id].status.status_str==="error"){card.remove();pgDrop(card);st.textContent="O ComfyUI terminou com erro"+(card._err?": "+card._err:". Veja o console dele.");return;}
+   if(h[id]&&h[id].status&&h[id].status.status_str==="error"){pendDel(id);card.remove();pgDrop(card);st.textContent="O ComfyUI terminou com erro"+(card._err?": "+card._err:". Veja o console dele.");return;}
+   // Retomada: se o ComfyUI responde, mas o pedido não está na fila nem no histórico (ele foi reiniciado), desiste.
+   if(card._res&&!h[id]){const q=await (await fetch(base+"/queue")).json();if([...(q.queue_running||[]),...(q.queue_pending||[])].some(x=>x[1]===id))miss=0;
+    else if(++miss>=4){pendDel(id);card.remove();pgDrop(card);st.textContent="O ComfyUI não tem mais um dos pedidos anteriores (foi reiniciado ou cancelado).";return;}}
   }catch(e){}
   // O limite de 10 min só vale se o job sumiu da fila do ComfyUI; enquanto ele estiver lá (na fila ou rodando), continua esperando.
-  if(Date.now()-t0>600000){let alive=false;try{const q=await (await fetch(base+"/queue")).json();alive=[...(q.queue_running||[]),...(q.queue_pending||[])].some(x=>x[1]===id);}catch(e){}if(!alive)break;t0=Date.now();}
+  if(Date.now()-t0>600000){let alive=false,off=false;try{const q=await (await fetch(base+"/queue")).json();alive=[...(q.queue_running||[]),...(q.queue_pending||[])].some(x=>x[1]===id);}catch(e){off=true;}if(!alive){if(!off)pendDel(id);break;}t0=Date.now();}
   await new Promise(r=>{card._wake=r;setTimeout(r,WS_OK?4000:1500);});card._wake=null;
  }
  if(card.isConnected){card.remove();pgDrop(card);st.textContent="Tempo esgotado esperando a imagem. Ela pode ainda aparecer no ComfyUI.";}
@@ -1668,6 +1624,85 @@ $("send").onclick=()=>sendN();
 $("copy").onclick=async()=>{const s=$("txt").value,ic=$("copyic");let ok=true;try{await navigator.clipboard.writeText(s);}catch(e){const t=$("txt"),h=t.hidden;t.hidden=false;t.select();ok=document.execCommand("copy");t.hidden=h;}if(ok){ic.setAttribute("icon","lucide:check");setTimeout(()=>ic.setAttribute("icon","lucide:copy"),1500);}};
 $("edit").onclick=()=>{const t=$("txt");t.hidden=!t.hidden;$("edit").setAttribute("aria-pressed",String(!t.hidden));if(!t.hidden)t.focus();};
 document.querySelectorAll(".mode button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;$("race").disabled=mode==="fav";$("favp").hidden=mode!=="fav";document.querySelectorAll(".mode button").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 22 · GALERIA (as imagens guardadas pelo coração)
+// A galeria é uma PASTA do ComfyUI: output/galeria/
+//   galeria/ComfyUI_00012_.png   a imagem original, em qualidade total
+//   galeria/leve/...webp         cópia leve, usada na grade (abre mais rápido)
+//   galeria/galeria.json         a lista do que está na galeria (ordem e tamanhos)
+// Limpar o navegador não apaga nada. Antes de formatar, copie a pasta
+// "galeria"; depois, coloque de volta no output e a galeria reaparece.
+// A página galeria.html mostra essas imagens (o ComfyUI precisa estar aberto).
+//   GL_MAX  lado maior da cópia leve, em pixels
+//   GL_Q    qualidade da cópia leve, de 0 a 1
+// Tirar uma imagem (coração de novo, no gerador) tira da lista. O arquivo
+// continua na pasta, porque o ComfyUI não deixa o app apagar arquivos:
+// apague pelo Windows, se quiser.
+// ══════════════════════════════════════════════════════════════════
+const GL_DIR="galeria",GL_LEVE="galeria/leve",GL_IDX="galeria.json",GL_MAX=1600,GL_Q=0.9;
+let GL_LIST=null,GL_KEYS=new Set(),GL_BUSY=Promise.resolve();
+// Cada imagem é identificada pelo arquivo original dela no ComfyUI.
+const glKey=im=>(im.subfolder?im.subfolder+"/":"")+im.filename+"|"+(im.type||"output");
+const glView=(f,sub)=>ulBase()+"/view?"+new URLSearchParams({filename:f,subfolder:sub,type:"output"});
+// Uma coisa de cada vez: dois cliques rápidos não estragam a lista.
+const glQueue=fn=>(GL_BUSY=GL_BUSY.then(fn,fn));
+
+// Lê a lista (galeria.json) da pasta. Sem arquivo ainda = galeria vazia.
+async function glLoad(){const r=await fetch(glView(GL_IDX,GL_DIR)+"&t="+Date.now(),{cache:"no-store"});
+ if(r.status===404)return GL_LIST=[];if(!r.ok)throw new Error("http "+r.status);
+ let j=null;try{j=await r.json();}catch(e){}GL_LIST=j&&Array.isArray(j.imgs)?j.imgs:[];GL_KEYS=new Set(GL_LIST.map(x=>x.k));glHearts();return GL_LIST;}
+
+// Grava um arquivo na pasta pelo upload do ComfyUI. Devolve o nome com que ficou salvo.
+async function glPut(blob,name,sub,over){const fd=new FormData();fd.append("image",blob,name);fd.append("subfolder",sub);fd.append("type","output");if(over)fd.append("overwrite","true");
+ const r=await fetch(ulBase()+"/upload/image",{method:"POST",body:fd});if(!r.ok)throw new Error("upload "+r.status);return (await r.json()).name;}
+const glSave=()=>glPut(new Blob([JSON.stringify({app:BK_APP,v:1,imgs:GL_LIST},null,1)],{type:"application/json"}),GL_IDX,GL_DIR,true);
+
+// Faz a cópia leve: redimensiona para GL_MAX e salva em WebP (ou JPEG, se o navegador não fizer WebP).
+function glCopy(u){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin="anonymous";
+ im.onload=()=>{try{const k=Math.min(1,GL_MAX/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);
+  c.toBlob(b=>{if(b&&b.type==="image/webp")res({b,w,h,ext:".webp"});else c.toBlob(j=>j?res({b:j,w,h,ext:".jpg"}):rej(new Error("blob")),"image/jpeg",GL_Q);},"image/webp",GL_Q);}catch(e){rej(e);}};
+ im.onerror=()=>rej(new Error("load"));im.src=u;});}
+
+// Guarda uma imagem: original + cópia leve + entrada na lista.
+async function glAdd(k,origBlob,origName,leveSrc){
+ const name=await glPut(origBlob,origName,GL_DIR,false);
+ const c=await glCopy(leveSrc),lname=name.replace(/\.[^.]+$/,"")+c.ext;await glPut(c.b,lname,GL_LEVE,true);
+ GL_LIST=GL_LIST.filter(x=>x.k!==k);GL_LIST.push({k,f:name,l:lname,w:c.w,h:c.h,t:Date.now()});await glSave();GL_KEYS.add(k);}
+
+// Coração: guarda ou tira da galeria.
+function glToggle(card,btn){const im=card._im;if(!im)return;if(btn)btn.disabled=true;const st=$("st");
+ return glQueue(async()=>{const k=glKey(im);let had=false;
+  try{await glLoad();had=GL_KEYS.has(k);
+   if(had){GL_LIST=GL_LIST.filter(x=>x.k!==k);await glSave();GL_KEYS.delete(k);st.textContent="Tirada da galeria (o arquivo continua na pasta output/galeria).";}
+   else{const r=await fetch(card._u);if(!r.ok)throw new Error("view "+r.status);await glAdd(k,await r.blob(),im.filename,card._u);st.textContent="Guardada na galeria (pasta output/galeria do ComfyUI).";}}
+  catch(e){st.textContent=had?"Não consegui tirar da galeria. Confira se o ComfyUI está aberto.":"Não consegui guardar na galeria. Confira se o ComfyUI está aberto (com --enable-cors-header).";}
+  finally{if(btn)btn.disabled=false;glHearts();if(VC===card)vbuild();}});}
+
+// Corações dos cards.
+function glHearts(){document.querySelectorAll(".card .gh").forEach(b=>{const c=b.parentNode,on=!!c._im&&GL_KEYS.has(glKey(c._im));b.setAttribute("aria-pressed",String(on));b.title=on?"Na galeria (clique para tirar)":"Guardar na galeria";b.setAttribute("aria-label",b.title);b.firstChild.setAttribute("icon",on?"mdi:heart":"mdi:heart-outline");});}
+function mkHeart(card){const b=document.createElement("button");b.className="fv gh";b.type="button";const i=document.createElement("iconify-icon");i.setAttribute("icon","mdi:heart-outline");i.setAttribute("width","16");i.setAttribute("height","16");b.appendChild(i);b.onclick=e=>{e.stopPropagation();glToggle(card,b);};card.appendChild(b);glHearts();}
+
+// Versão anterior guardava as cópias no navegador (IndexedDB "gerador-galeria").
+// Na primeira vez com o ComfyUI aberto, elas vão para a pasta e saem do navegador.
+function glOldDb(){return new Promise(res=>{let r;try{r=indexedDB.open("gerador-galeria",1);}catch(e){res(null);return;}r.onupgradeneeded=()=>r.result.createObjectStore("imgs",{keyPath:"k"});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);});}
+const glOldTx=(db,mode,fn)=>new Promise((res,rej)=>{const tx=db.transaction("imgs",mode),q=fn(tx.objectStore("imgs"));let out;if(q)q.onsuccess=()=>{out=q.result;};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error);});
+function glMigrate(){return glQueue(async()=>{const db=await glOldDb();if(!db)return;let rows=[];try{rows=await glOldTx(db,"readonly",s=>s.getAll())||[];}catch(e){return;}if(!rows.length)return;
+ await glLoad();rows.sort((a,b)=>a.t-b.t);let n=0;
+ for(const r of rows){try{if(!GL_KEYS.has(r.k)){const [path,type]=r.k.split("|"),i=path.lastIndexOf("/"),fn=path.slice(i+1),sub=i<0?"":path.slice(0,i);
+   // Tenta pegar a original no ComfyUI; se ela não existe mais, a cópia leve vira a original.
+   let blob=r.b,name=fn.replace(/\.[^.]+$/,"")+(r.b.type==="image/webp"?".webp":".jpg");
+   try{const o=await fetch(ulBase()+"/view?"+new URLSearchParams({filename:fn,subfolder:sub,type:type||"output"}));if(o.ok){blob=await o.blob();name=fn;}}catch(e){}
+   const lu=URL.createObjectURL(r.b);try{await glAdd(r.k,blob,name,lu);GL_LIST[GL_LIST.length-1].t=r.t;}finally{URL.revokeObjectURL(lu);}}
+  await glOldTx(db,"readwrite",s=>{s.delete(r.k);});n++;}catch(e){}}
+ if(n){await glSave();$("st").textContent=n+(n>1?" imagens levadas":" imagem levada")+" do navegador para a pasta output/galeria.";}});}
+
+// Ao abrir o app: lê a lista para acender os corações (e leva as cópias antigas, se houver).
+glLoad().then(()=>glMigrate()).catch(()=>{});
+// E busca as tags adicionadas pelo Garimpo (PARTE 4).
+txSync();
+// Retoma as imagens que estavam sendo geradas quando a página foi fechada (PARTE 20).
+pendResume();
 </script>
 </body>
 </html>

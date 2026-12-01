@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!--
+  GALERIA
+  Mostra as imagens que você guardou com o coração no gerador.
+  Elas ficam na pasta output/galeria do ComfyUI:
+    galeria/*.png           as originais (abrem na tela cheia)
+    galeria/leve/*.webp     cópias leves (aparecem na grade)
+    galeria/galeria.json    a lista, na ordem em que foram guardadas
+  Para ver a galeria, o ComfyUI precisa estar aberto.
+  Para tirar uma imagem, use o coração no gerador.
+
+  MAPA
+    PARTE 1  Visual (CSS)
+    PARTE 2  Tela (HTML)
+    PARTE 3  Configurações (endereço, tamanho, ordem)
+    PARTE 4  Ler a lista no ComfyUI
+    PARTE 5  Grade estilo Pinterest
+    PARTE 6  Tela cheia (zoom, setas, Esc)
+    PARTE 7  Adicionar imagens (botão +)
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galeria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════
+   PARTE 1 · VISUAL (CSS)
+   ════════════════════════════════════════════════════════════ */
+
+/* ────────── Cores (as mesmas do gerador) ────────── */
+:root{--bg:#eceaf0;--card:#ffffff;--raise:#f4f2f7;--line:#dcd7e3;--fg:#1d1926;--mut:#6b6477;--or:#ff7a1a;--or2:#d95a00;--tint:color-mix(in srgb,var(--or) 14%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15121a;--card:#1e1a26;--raise:#2a2433;--line:#3a3346;--fg:#f0ebf4;--mut:#a89fb5;--or2:#ff9a4d}}
+:root[data-theme="dark"]{--bg:#15121a;--card:#1e1a26;--raise:#2a2433;--line:#3a3346;--fg:#f0ebf4;--mut:#a89fb5;--or2:#ff9a4d}
+
+/* ────────── Base ────────── */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+button,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+
+/* ────────── Barra lateral (ícones) ────────── */
+.rail{position:fixed;top:0;left:0;bottom:0;z-index:20;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;background:var(--card);border-right:1px solid var(--line)}
+.rail .sp{flex:1}
+.rb{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border:0;border-radius:12px;background:none;color:var(--fg);cursor:pointer;text-decoration:none}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--raise)}
+.page{margin-left:72px}
+
+/* ────────── Topo ────────── */
+header{position:sticky;top:0;z-index:10;display:flex;align-items:baseline;gap:12px;padding:16px 24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+h1{margin:0;font:700 22px/1.1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
+#n{color:var(--mut);font-size:14px}
+
+/* ────────── Avisos (ComfyUI fechado, galeria vazia) ────────── */
+main{padding:4px 24px 40px}
+.msg{max-width:520px;margin:60px auto;padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
+.msg[hidden]{display:none}
+.msg p{margin:0 0 12px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tx{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--fg);font-size:14px}
+.msg .tx{min-width:200px;max-width:280px}
+.bt{padding:9px 16px;border:0;border-radius:10px;background:var(--or);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.bt:disabled{opacity:.5;cursor:default}
+.bt2{padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--fg);font-size:14px;cursor:pointer}
+
+/* ────────── Grade estilo Pinterest ────────── */
+#g{display:flex;gap:12px;align-items:flex-start}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.gi{display:block;border-radius:12px;overflow:hidden;background:var(--line);cursor:zoom-in}
+.gi img{display:block;width:100%;height:auto;transition:transform .25s}
+.gi:hover img{transform:scale(1.03)}
+
+/* ────────── Configurações (engrenagem) ────────── */
+#pop{position:fixed;left:84px;bottom:16px;z-index:30;width:min(300px,calc(100vw - 100px));padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 14px 34px rgba(0,0,0,.18)}
+#pop[hidden]{display:none}
+.pt{margin:0 0 4px;font-weight:700}
+.lb{display:block;margin:14px 0 6px;color:var(--mut);font-size:13px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:var(--raise);color:var(--fg);font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--or);background:var(--tint);color:var(--or2);font-weight:700}
+
+/* ────────── Janela do + (adicionar imagens) ────────── */
+#add{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
+#add[hidden]{display:none}
+.box{display:flex;flex-direction:column;width:min(860px,100%);max-height:calc(100vh - 32px);border-radius:16px;background:var(--card);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.bh{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+.bh h2{flex:1;margin:0;font-size:18px}
+.tabs{display:flex;gap:6px;padding:12px 18px 0}
+.tabs button{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--raise);color:var(--fg);font-size:14px;cursor:pointer}
+.tabs button[aria-selected="true"]{border-color:var(--or);background:var(--tint);color:var(--or2);font-weight:700}
+.bb{flex:1;overflow:auto;padding:12px 18px}
+.bb .hint{margin:0 0 10px;color:var(--mut);font-size:13px}
+#pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pi{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--line);padding:0;cursor:pointer}
+.pi img{width:100%;height:100%;object-fit:cover;display:block}
+.pi[aria-pressed="true"]{border-color:var(--or)}
+.pi[aria-pressed="true"]::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font:700 14px/24px sans-serif;text-align:center}
+.pi:disabled{cursor:default;opacity:.45}
+.pi small{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font-size:11px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;border:2px dashed var(--line);border-radius:12px;color:var(--mut);text-align:center;cursor:pointer;padding:16px}
+.drop.over,.drop:hover{border-color:var(--or);color:var(--fg)}
+.bf{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
+#ast{flex:1;color:var(--mut);font-size:13px}
+
+/* ────────── Tela cheia ────────── */
+#v{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94);overflow:hidden;touch-action:none}
+#v[hidden]{display:none}
+#v img{max-width:100vw;max-height:100vh;object-fit:contain;user-select:none;-webkit-user-drag:none;cursor:grab;will-change:transform}
+#v.pan img{cursor:grabbing}
+.vb{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(10,10,14,.7);color:#fff;cursor:pointer}
+.vb:hover{background:#000;border-color:#fff}
+.vb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vb[hidden]{display:none}
+#vx{top:12px;right:12px}#vp{left:12px;top:50%;margin-top:-22px}#vn{right:12px;top:50%;margin-top:-22px}
+#vc{position:absolute;z-index:2;bottom:16px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(10,10,14,.7);color:#ddd;font-size:13px;font-variant-numeric:tabular-nums}
+
+/* ────────── Celular: a barra vai para baixo ────────── */
+@media (max-width:640px){
+.rail{top:auto;right:0;width:auto;height:60px;flex-direction:row;justify-content:space-around;padding:0 12px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--line)}
+.rail .sp{display:none}
+.page{margin-left:0;padding-bottom:70px}
+header{padding:12px 16px}main{padding:4px 16px 24px}#g,.col{gap:8px}
+#pop{left:16px;right:16px;bottom:72px;width:auto}
+}
+@media (prefers-reduced-motion:reduce){.gi img{transition:none}.gi:hover img{transform:none}}
+</style>
+<script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+</head>
+<body>
+<!-- ════════════════════════════════════════════════════════════
+     PARTE 2 · TELA (HTML)
+     ════════════════════════════════════════════════════════════ -->
+
+<!-- ────────── Barra lateral ────────── -->
+<nav class="rail" aria-label="Menu">
+<a class="rb" href="gerador-comfyui.html" title="Gerador" aria-label="Gerador"><iconify-icon icon="lucide:wand-sparkles" width="24" height="24"></iconify-icon></a>
+<a class="rb" href="jogo.html" title="Jogo" aria-label="Jogo"><iconify-icon icon="lucide:gamepad-2" width="24" height="24"></iconify-icon></a>
+<a class="rb" href="garimpo.html" title="Garimpo de tags" aria-label="Garimpo de tags"><iconify-icon icon="lucide:pickaxe" width="24" height="24"></iconify-icon></a>
+<button class="rb" id="addb" type="button" title="Adicionar imagens à galeria" aria-label="Adicionar imagens à galeria"><iconify-icon icon="lucide:square-plus" width="24" height="24"></iconify-icon></button>
+<span class="sp"></span>
+<button class="rb" id="cfg" type="button" title="Configurações" aria-label="Configurações" aria-expanded="false" aria-controls="pop"><iconify-icon icon="lucide:settings" width="24" height="24"></iconify-icon></button>
+</nav>
+
+<!-- ────────── Configurações ────────── -->
+<div id="pop" role="dialog" aria-label="Configurações" hidden>
+<p class="pt">Configurações</p>
+<label class="lb" for="url">Endereço do ComfyUI</label>
+<div class="row"><input class="tx" type="text" id="url" autocomplete="off" spellcheck="false"></div>
+<span class="lb" id="szl">Tamanho das imagens</span>
+<div class="seg" id="sz" role="group" aria-labelledby="szl"><button type="button" data-v="180">Pequenas</button><button type="button" data-v="250">Médias</button><button type="button" data-v="340">Grandes</button></div>
+<span class="lb" id="orl">Ordem</span>
+<div class="seg" id="ord" role="group" aria-labelledby="orl"><button type="button" data-v="new">Mais recentes</button><button type="button" data-v="old">Mais antigas</button></div>
+</div>
+
+<div class="page">
+<header><h1>Galeria</h1><span id="n"></span></header>
+<main>
+<!-- Aviso quando não dá para ler a galeria -->
+<div class="msg" id="off" hidden>
+<p>Não consegui falar com o ComfyUI. A galeria fica na pasta <b>output/galeria</b> dele, então ele precisa estar aberto.</p>
+<div class="row"><button class="bt" id="retry" type="button">Tentar de novo</button></div>
+<p style="margin:12px 0 0;font-size:13px">O endereço dele fica na engrenagem, no canto de baixo.</p>
+</div>
+<!-- Aviso de galeria vazia -->
+<div class="msg" id="empty" hidden><p>Nenhuma imagem ainda. No gerador, clique no coração de uma imagem, ou use o <b>+</b> aqui do lado.</p></div>
+<!-- A grade -->
+<div id="g"></div>
+</main>
+</div>
+
+<!-- ────────── Janela do + ────────── -->
+<div id="add" role="dialog" aria-modal="true" aria-labelledby="addt" hidden>
+<div class="box">
+<div class="bh"><h2 id="addt">Adicionar à galeria</h2><button class="rb" id="addx" type="button" aria-label="Fechar" style="width:36px;height:36px"><iconify-icon icon="lucide:x" width="20" height="20"></iconify-icon></button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="t1" aria-selected="true">Do ComfyUI</button><button type="button" role="tab" id="t2" aria-selected="false">Do computador</button></div>
+<div class="bb" id="p1"><p class="hint" id="pkh"></p><div id="pk"></div></div>
+<div class="bb" id="p2" hidden>
+<p class="hint">Escolha imagens antigas, por exemplo da pasta <b>output</b> do ComfyUI. Elas são copiadas para a pasta da galeria.</p>
+<label class="drop" id="drop" tabindex="0"><input type="file" id="file" accept="image/*" multiple hidden><iconify-icon icon="lucide:image-plus" width="32" height="32"></iconify-icon><span id="dropt">Clique para escolher ou arraste as imagens aqui</span></label>
+</div>
+<div class="bf"><span id="ast" role="status"></span><button class="bt2" id="addc" type="button">Cancelar</button><button class="bt" id="addok" type="button" disabled>Adicionar</button></div>
+</div>
+</div>
+
+<!-- ────────── Tela cheia ────────── -->
+<div id="v" role="dialog" aria-modal="true" aria-label="Imagem em tela cheia" hidden>
+<img id="vi" alt="Imagem da galeria" draggable="false">
+<button class="vb" id="vx" type="button" aria-label="Fechar"><iconify-icon icon="lucide:x" width="22" height="22"></iconify-icon></button>
+<button class="vb" id="vp" type="button" aria-label="Imagem anterior"><iconify-icon icon="lucide:chevron-left" width="22" height="22"></iconify-icon></button>
+<button class="vb" id="vn" type="button" aria-label="Próxima imagem"><iconify-icon icon="lucide:chevron-right" width="22" height="22"></iconify-icon></button>
+<span id="vc"></span>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 3 · CONFIGURAÇÕES
+// Endereço: o mesmo do gerador e do jogo (chave "cfy_url").
+// COL = largura mínima de cada coluna (180 pequenas, 250 médias, 340 grandes).
+// ══════════════════════════════════════════════════════════════════
+const DEF_URL="http://127.0.0.1:8188";
+let COL=+get("gal_col")||250,ORD=get("gal_ord")||"new";
+$("url").value=get("cfy_url")||DEF_URL;
+const base=()=>($("url").value||DEF_URL).trim().replace(/\/+$/,"");
+function cfgRender(){document.querySelectorAll("#sz button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===COL)));document.querySelectorAll("#ord button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===ORD)));}
+document.querySelectorAll("#sz button").forEach(b=>b.onclick=()=>{COL=+b.dataset.v;set("gal_col",COL);cfgRender();layout();});
+document.querySelectorAll("#ord button").forEach(b=>b.onclick=()=>{ORD=b.dataset.v;set("gal_ord",ORD);cfgRender();SIG="";load();});
+$("url").onchange=()=>{set("cfy_url",base());SIG="";load();};
+const popClose=()=>{$("pop").hidden=true;$("cfg").setAttribute("aria-expanded","false");};
+$("cfg").onclick=e=>{e.stopPropagation();const o=$("pop").hidden;$("pop").hidden=!o;$("cfg").setAttribute("aria-expanded",String(o));};
+document.addEventListener("click",e=>{if(!$("pop").hidden&&!$("pop").contains(e.target))popClose();});
+cfgRender();
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 4 · LER A LISTA NO COMFYUI
+// ══════════════════════════════════════════════════════════════════
+const view=(f,sub)=>base()+"/view?"+new URLSearchParams({filename:f,subfolder:sub,type:"output"});
+let LIST=[],ROWS=[],SIG="";
+async function readIdx(){const r=await fetch(view("galeria.json","galeria")+"&t="+Date.now(),{cache:"no-store"});
+ if(r.status===404)return [];if(!r.ok)throw new Error("http "+r.status);const j=await r.json().catch(()=>null);return j&&Array.isArray(j.imgs)?j.imgs:[];}
+async function load(){
+ let imgs;try{imgs=await readIdx();}catch(e){$("off").hidden=false;$("empty").hidden=true;$("g").innerHTML="";$("n").textContent="";LIST=[];ROWS=[];SIG="";return;}
+ $("off").hidden=true;
+ ROWS=imgs.filter(x=>x&&x.f&&x.l);
+ const rows=[...ROWS].sort((a,b)=>ORD==="old"?a.t-b.t:b.t-a.t);
+ // Só remonta se a lista mudou (evita piscar ao voltar para a aba).
+ const sig=ORD+rows.map(x=>x.k+x.t).join("|");if(sig===SIG&&$("g").childElementCount)return;SIG=sig;
+ LIST=rows.map(r=>{const a=document.createElement("a");a.className="gi";a.href=view(r.f,"galeria");a.setAttribute("aria-label","Abrir imagem em tela cheia");
+  const im=document.createElement("img");im.alt="";im.loading="lazy";im.decoding="async";im.width=r.w;im.height=r.h;im.src=view(r.l,"galeria/leve");a.appendChild(im);
+  const it={el:a,w:r.w,h:r.h,full:a.href};a.onclick=e=>{e.preventDefault();openV(LIST.indexOf(it));};return it;});
+ $("n").textContent=LIST.length?LIST.length+(LIST.length>1?" imagens":" imagem"):"";
+ $("empty").hidden=!!LIST.length;layout();}
+$("retry").onclick=load;
+// Guardou imagem nova no gerador? Ao voltar para esta aba, a galeria se atualiza.
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&$("v").hidden&&$("add").hidden)load();});
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 5 · GRADE ESTILO PINTEREST
+// Cada imagem entra na coluna mais curta. 2 a 8 colunas, conforme a largura.
+// ══════════════════════════════════════════════════════════════════
+const cols=()=>Math.max(2,Math.min(8,Math.floor((($("g").clientWidth||innerWidth)+12)/COL)));
+function layout(){const g=$("g"),n=cols(),cs=[],hs=[];g.innerHTML="";if(!LIST.length)return;
+ for(let i=0;i<n;i++){const c=document.createElement("div");c.className="col";g.appendChild(c);cs.push(c);hs.push(0);}
+ LIST.forEach(it=>{const j=hs.indexOf(Math.min(...hs));cs[j].appendChild(it.el);hs[j]+=it.h/it.w;});}
+addEventListener("resize",()=>{if(LIST.length&&$("g").childElementCount!==cols())layout();});
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 6 · TELA CHEIA
+// Roda do mouse ou pinça = zoom · duplo clique = zoom 2,5x · arrastar = mover
+// Setas = anterior/próxima · Esc ou clique fora = fechar · deslizar no celular = trocar
+// ══════════════════════════════════════════════════════════════════
+const V=$("v"),VI=$("vi");let CUR=-1,k=1,x=0,y=0,BACK=null;const pts=new Map();let moved=0,dist=0,sx=0;
+const apply=()=>{VI.style.transform="translate("+x+"px,"+y+"px) scale("+k+")";};
+const reset=()=>{k=1;x=0;y=0;apply();};
+function zoom(k2,px,py){k2=Math.min(8,Math.max(1,k2));x=px-(px-x)*(k2/k);y=py-(py-y)*(k2/k);k=k2;if(k===1){x=0;y=0;}apply();}
+const center=e=>[e.clientX-innerWidth/2,e.clientY-innerHeight/2];
+function show(i){if(i<0||i>=LIST.length)return;CUR=i;reset();VI.src=LIST[i].full;$("vp").hidden=i<=0;$("vn").hidden=i>=LIST.length-1;$("vc").textContent=(i+1)+" / "+LIST.length;}
+function openV(i){BACK=document.activeElement;V.hidden=false;document.body.style.overflow="hidden";show(i);$("vx").focus();}
+function closeV(){V.hidden=true;VI.removeAttribute("src");document.body.style.overflow="";V.classList.remove("pan");pts.clear();if(BACK&&BACK.isConnected)BACK.focus({preventScroll:true});}
+$("vx").onclick=closeV;$("vp").onclick=()=>show(CUR-1);$("vn").onclick=()=>show(CUR+1);
+V.addEventListener("wheel",e=>{e.preventDefault();const [px,py]=center(e);zoom(k*Math.exp(-e.deltaY*0.002),px,py);},{passive:false});
+VI.ondblclick=e=>{const [px,py]=center(e);if(k>1)zoom(1,0,0);else zoom(2.5,px,py);};
+V.addEventListener("pointerdown",e=>{if(e.target.closest(".vb"))return;pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;sx=e.clientX;
+ if(pts.size===2){const p=[...pts.values()];dist=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);}
+ if(e.target===VI&&k>1)V.classList.add("pan");try{V.setPointerCapture(e.pointerId);}catch(_){}});
+V.addEventListener("pointermove",e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];moved+=Math.abs(dx)+Math.abs(dy);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const p=[...pts.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(dist)zoom(k*d/dist,(p[0][0]+p[1][0])/2-innerWidth/2,(p[0][1]+p[1][1])/2-innerHeight/2);dist=d;}
+ else if(k>1){x+=dx;y+=dy;apply();}});
+function up(e){const had=pts.delete(e.pointerId);V.classList.remove("pan");dist=0;if(!had||e.type!=="pointerup"||pts.size)return;
+ // Deslizar para o lado (sem zoom) troca de imagem; clique fora da imagem fecha.
+ const sw=e.clientX-sx;if(k===1&&e.pointerType!=="mouse"&&Math.abs(sw)>60){show(CUR+(sw<0?1:-1));return;}
+ if(e.target===V&&moved<6)closeV();}
+V.addEventListener("pointerup",up);V.addEventListener("pointercancel",up);
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 7 · ADICIONAR IMAGENS (botão +)
+// "Do ComfyUI": o que foi gerado desde que o ComfyUI foi aberto (histórico dele).
+// "Do computador": qualquer imagem do PC, por exemplo as antigas da pasta output.
+// Cada imagem vira: original em galeria/, cópia leve em galeria/leve/ e uma
+// entrada no galeria.json, igual ao coração do gerador.
+//   MAX  lado maior da cópia leve, em pixels   Q  qualidade dela, de 0 a 1
+// ══════════════════════════════════════════════════════════════════
+const MAX=1600,Q=0.9;
+let TAB=1,PICK=new Map(),FILES=[],BUSY=false,ABACK=null;
+// Mesma identificação do coração do gerador: "pasta/arquivo|tipo".
+const keyOf=im=>(im.subfolder?im.subfolder+"/":"")+im.filename+"|"+(im.type||"output");
+
+// Grava um arquivo na pasta pelo upload do ComfyUI. Devolve o nome com que ficou salvo.
+async function put(blob,name,sub,over){const fd=new FormData();fd.append("image",blob,name);fd.append("subfolder",sub);fd.append("type","output");if(over)fd.append("overwrite","true");
+ const r=await fetch(base()+"/upload/image",{method:"POST",body:fd});if(!r.ok)throw new Error("upload "+r.status);return (await r.json()).name;}
+// Cópia leve: reduz para MAX e salva em WebP (ou JPEG, se o navegador não fizer WebP).
+function leve(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();
+ im.onload=()=>{try{const s=Math.min(1,MAX/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*s),h=Math.round(im.naturalHeight*s),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+  c.toBlob(b=>{if(b&&b.type==="image/webp")res({b,w,h,ext:".webp"});else c.toBlob(j=>j?res({b:j,w,h,ext:".jpg"}):rej(new Error("blob")),"image/jpeg",Q);},"image/webp",Q);}catch(e){rej(e);}};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"));};im.src=u;});}
+
+function addOpen(){ABACK=document.activeElement;$("add").hidden=false;PICK=new Map();FILES=[];$("dropt").textContent="Clique para escolher ou arraste as imagens aqui";$("ast").textContent="";tab(1);$("addx").focus();}
+function addClose(){if(BUSY)return;$("add").hidden=true;$("pk").innerHTML="";if(ABACK&&ABACK.isConnected)ABACK.focus();}
+$("addb").onclick=addOpen;$("addx").onclick=addClose;$("addc").onclick=addClose;
+$("add").addEventListener("click",e=>{if(e.target===$("add"))addClose();});
+function tab(n){TAB=n;$("t1").setAttribute("aria-selected",String(n===1));$("t2").setAttribute("aria-selected",String(n===2));$("p1").hidden=n!==1;$("p2").hidden=n!==2;if(n===1)pickLoad();count();}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+function count(){const n=TAB===1?PICK.size:FILES.length;$("addok").disabled=BUSY||!n;$("addok").textContent=n?"Adicionar ("+n+")":"Adicionar";}
+
+// Aba "Do ComfyUI": lê o histórico e mostra o que ainda não está na galeria.
+async function pickLoad(){const box=$("pk");box.innerHTML="";$("pkh").textContent="Carregando...";
+ let h,have;try{[h,have]=await Promise.all([fetch(base()+"/history?max_items=300").then(r=>r.json()),readIdx()]);}catch(e){$("pkh").textContent="Não consegui falar com o ComfyUI. Confira se ele está aberto.";return;}
+ const inGal=new Set(have.map(x=>x.k)),seen=new Set(),L=[];
+ Object.values(h||{}).forEach(e=>Object.values((e&&e.outputs)||{}).forEach(o=>(o.images||[]).forEach(im=>{const k=keyOf(im);
+  if(im.type==="output"&&!/^galeria(\/|$)/.test(im.subfolder||"")&&!seen.has(k)){seen.add(k);L.push({im,k});}})));
+ L.reverse();
+ $("pkh").textContent=L.length?"Imagens geradas desde que o ComfyUI foi aberto. Clique para marcar. Para as mais antigas, use a aba Do computador.":"Nada gerado desde que o ComfyUI foi aberto. Para imagens antigas, use a aba Do computador.";
+ L.forEach(({im,k})=>{const b=document.createElement("button");b.type="button";b.className="pi";const g=document.createElement("img");g.alt="";g.loading="lazy";
+  g.src=base()+"/view?"+new URLSearchParams({filename:im.filename,subfolder:im.subfolder||"",type:"output",preview:"webp;60"});b.appendChild(g);
+  if(inGal.has(k)){b.disabled=true;const s=document.createElement("small");s.textContent="Na galeria";b.appendChild(s);}
+  else{b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Marcar "+im.filename);b.onclick=()=>{if(PICK.has(k))PICK.delete(k);else PICK.set(k,im);b.setAttribute("aria-pressed",String(PICK.has(k)));count();};}
+  box.appendChild(b);});}
+
+// Aba "Do computador": escolher ou arrastar arquivos.
+function setFiles(fs){FILES=[...fs].filter(f=>/^image\//.test(f.type));$("dropt").textContent=FILES.length?FILES.length+(FILES.length>1?" imagens escolhidas":" imagem escolhida")+". Clique para trocar.":"Clique para escolher ou arraste as imagens aqui";count();}
+$("file").onchange=()=>{setFiles($("file").files);$("file").value="";};
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click();}};
+["dragover","dragenter"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over");}));
+$("drop").addEventListener("dragleave",()=>$("drop").classList.remove("over"));
+$("drop").addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("over");setFiles(e.dataTransfer.files);});
+// Soltar imagem fora da janela não deve fazer o navegador sair da página.
+addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",e=>e.preventDefault());
+
+// Botão Adicionar: grava uma por uma e salva a lista no fim.
+$("addok").onclick=async()=>{if(BUSY)return;BUSY=true;count();const st=$("ast");
+ const jobs=TAB===1?[...PICK].map(([k,im])=>({k,name:im.filename,get:async()=>{const r=await fetch(base()+"/view?"+new URLSearchParams({filename:im.filename,subfolder:im.subfolder||"",type:"output"}));if(!r.ok)throw new Error("view");return r.blob();}}))
+  :FILES.map(f=>({k:"pc:"+f.name+"|"+f.size+"|"+f.lastModified,name:f.name,get:async()=>f}));
+ let ok=0,fail=0;
+ try{let list=await readIdx();
+  for(let i=0;i<jobs.length;i++){const j=jobs[i];st.textContent="Adicionando "+(i+1)+" de "+jobs.length+"...";
+   if(list.some(x=>x.k===j.k)){ok++;continue;}
+   try{const blob=await j.get(),name=await put(blob,j.name,"galeria",false),c=await leve(blob),ln=name.replace(/\.[^.]+$/,"")+c.ext;await put(c.b,ln,"galeria/leve",true);
+    list.push({k:j.k,f:name,l:ln,w:c.w,h:c.h,t:Date.now()});ok++;}catch(e){fail++;}}
+  // Relê antes de salvar, para não apagar o que o gerador guardou nesse meio-tempo.
+  const now=await readIdx(),ks=new Set(now.map(x=>x.k));list.forEach(x=>{if(!ks.has(x.k))now.push(x);});
+  await put(new Blob([JSON.stringify({app:"gerador-prompts",v:1,imgs:now},null,1)],{type:"application/json"}),"galeria.json","galeria",true);}
+ catch(e){BUSY=false;count();st.textContent="Não consegui falar com o ComfyUI. Confira se ele está aberto.";return;}
+ BUSY=false;SIG="";await load();
+ if(fail){st.textContent=ok+" adicionada(s), "+fail+" com erro.";count();}else{addClose();}};
+
+// Teclado: Esc fecha o que estiver aberto; na tela cheia, setas e zoom.
+document.addEventListener("keydown",e=>{
+ if(!V.hidden){if(e.key==="Escape")closeV();else if(e.key==="ArrowLeft")show(CUR-1);else if(e.key==="ArrowRight")show(CUR+1);
+  else if(e.key==="+"||e.key==="=")zoom(k*1.3,0,0);else if(e.key==="-")zoom(k/1.3,0,0);else if(e.key==="0")reset();
+  else if(e.key==="Tab"){const b=[...V.querySelectorAll(".vb:not([hidden])")],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus();}return;}
+ if(e.key==="Escape"){if(!$("add").hidden)addClose();else if(!$("pop").hidden){popClose();$("cfg").focus();}}});
+
+load();
+</script>
+</body>
+</html>
