@@ -201,7 +201,7 @@ const esc=t=>norm(t).replace(/[()]/g,"\\$&");
 let EXIST=new Map(),MINE={add:{},ous:[]};
 function buildExist(){const M=new Map(),put=(v,w)=>{const k=norm(v);if(k&&!M.has(k))M.set(k,w);};
  for(const n in LISTS)LISTS[n][1].forEach(t=>put(t,LISTS[n][0]));
- T.forEach(t=>["o","ob","k","kb","s"].forEach(f=>(t[f]||[]).forEach(x=>put(x,"Cenário "+t.n))));T.forEach(t=>[...(t.v||[]).flat(),...(t.va||[])].forEach(x=>put(x,"Cenário "+t.n)));
+ T.forEach(t=>["o","ob","k","kb","s"].forEach(f=>(t[f]||[]).forEach(x=>put(x,"Cenário "+t.n))));CONJ.forEach(c=>[...c.tags,c.gat||"",...(c.sem||[]),...(c.frente||[]),...(c.tras||[])].filter(x=>x&&!x.includes("{c}")).forEach(x=>put(x,"Conjunto "+c.n)));T.forEach(t=>[...(t.v||[]).flat(),...(t.va||[])].forEach(x=>put(x,"Cenário "+t.n)));
  Object.entries(RACE).forEach(([r,v])=>v.forEach(x=>put(x,"Raça")));[...Object.values(RACEV).flat(3),...SKIN.flat()].forEach(x=>put(x,"Raça"));
  traits.filter(Boolean).flat().forEach(x=>put(x,"Orelhas e chifres"));bT.forEach(x=>put(x,"Roupa de garoto"));POSESETS.flat().forEach(x=>put(x,"Pose em grupo"));
  [...OUS_POSE_G,...OUS_POSE_B,...OUS_ROUPA_G,...OUS_ROUPA_B,...OUS_SO].forEach(x=>put(x,"Modo ousado"));DARING.forEach(x=>put(x,"Decote leve"));

@@ -19,6 +19,8 @@
     PARTE 5   Favoritas
     PARTE 6   Limitado ao enquadramento
     PARTE 7   Montagem do prompt (botão GENERATE)
+    PARTE 7B  Estilo (2D, 3D, realista)
+    PARTE 7C  Sem cores
     PARTE 8   Seed
     PARTE 9   Envio ao ComfyUI
     PARTE 10  Visualizador (imagem em tela cheia)
@@ -26,9 +28,12 @@
     PARTE 12  LoRAs
     PARTE 13  Checkpoint e aviso de arquivo faltando
     PARTE 14  Perfis por checkpoint (steps, CFG, sampler...)
+    PARTE 14B Receitas (estilos salvos)
+    PARTE 14C Persona (antigo Elenco: personagens)
     PARTE 15  Imagem → tags (WD14)
     PARTE 16  Upscale
     PARTE 17  Hires fix
+    PARTE 17B Melhorar rosto (FaceDetailer)
     PARTE 18  Backup
     PARTE 19  Progresso ao vivo
     PARTE 20  Galeria (os cards das imagens)
@@ -84,6 +89,15 @@ button,select,input,textarea{font-family:inherit}
 
 /* ────────── Layout: painel da esquerda + área das imagens ────────── */
 .app{display:grid;grid-template-columns:372px minmax(0,1fr);min-height:100vh}
+.app.side{grid-template-columns:372px minmax(0,1fr) 340px}
+#side{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;min-width:0}
+#side[hidden]{display:none}
+.sideh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px}
+.sideh strong{font-size:16px}
+#sideb{position:relative}
+#sideb[aria-expanded="true"]{border-color:var(--or);color:var(--or2)}
+.sbn{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--or);color:#fff;font:700 11px/18px system-ui,sans-serif}
+.sbn[hidden]{display:none}
 aside{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 18px 12px}
 h1{margin:0;font:700 21px/1.1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
@@ -181,7 +195,7 @@ select:disabled{opacity:.5}
 .gear{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);cursor:pointer}
 .gear:hover{border-color:var(--or)}
 .gear:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-#pop{position:absolute;top:48px;right:0;z-index:60;width:min(300px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+#pop{position:absolute;top:48px;max-height:calc(100vh - 90px);overflow:auto;right:0;z-index:60;width:min(300px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
 #pop[hidden]{display:none}
 .pt{margin:0 0 4px;font-weight:700}
 .hint{margin:8px 0 0;font-size:13px;color:var(--mut)}
@@ -242,6 +256,7 @@ select:disabled{opacity:.5}
 /* ────────── Celular: telas com menos de 860 px ────────── */
 @media (max-width:859px){
 .app{display:block}
+#side{position:fixed;inset:0 0 0 auto;z-index:70;width:min(360px,92vw);height:100vh;box-shadow:-12px 0 32px rgba(0,0,0,.3)}
 aside{position:static;height:auto;border-right:0}
 .scroll{overflow:visible}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:50;grid-template-columns:1fr auto;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
@@ -318,6 +333,53 @@ input[type=range]{width:100%;accent-color:var(--or);margin:2px 0 10px}
 .lrph{border:2px dashed var(--or);border-radius:12px;background:var(--tint);opacity:.6}
 body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
+/* ────────── Roupa: conjuntos e cores ────────── */
+#cjg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cj{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--raise);color:var(--fg);font-size:13px;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.cj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cj iconify-icon{flex:none;color:var(--mut)}
+.cj:hover:not(:disabled){border-color:var(--or)}
+.cj:active:not(:disabled){transform:scale(.97)}
+.cj[aria-pressed="true"]{border-color:var(--or);background:var(--tint);color:var(--or2);font-weight:700}
+.cj[aria-pressed="true"] iconify-icon{color:var(--or2)}
+.cj:disabled{opacity:.42;cursor:not-allowed}
+.cj i{flex:none;width:9px;height:9px;margin-left:auto;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+.cj:focus-visible,.cc:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#cjc{display:flex;flex-wrap:wrap;gap:8px}
+.cc{width:28px;height:28px;padding:0;border:2px solid var(--card);border-radius:50%;box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .12s}
+.cc:hover{transform:scale(1.12)}
+.cc[aria-pressed="true"]{box-shadow:0 0 0 2px var(--or)}
+@media (prefers-reduced-motion:reduce){.cj,.cc{transition:none}.cj:active:not(:disabled),.cc:hover{transform:none}}
+
+/* ────────── Elenco (os cards usam o estilo das receitas) ────────── */
+#ell{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:330px;overflow:auto;padding:3px}
+#elf{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+#elf[hidden]{display:none}
+#elf .tx{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:14px}
+#elf textarea.tx{font:13px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+#elf .tx:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#elf .tx[aria-invalid="true"]{border-color:#dc2626}
+#els{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+
+/* ────────── Receitas ────────── */
+#rcl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:330px;overflow:auto;padding:3px}
+.rc{position:relative;min-width:0}
+.rcb{display:block;width:100%;padding:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--raise);color:var(--fg);cursor:pointer;text-align:left}
+.rcb:hover{border-color:var(--mut)}
+.rcb[aria-pressed="true"]{border-color:var(--or)}
+.rcb:focus-visible,.rcm button:focus-visible{outline:3px solid var(--fg);outline-offset:1px}
+.rcb img,.rcb .ph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--line);color:var(--mut)}
+.rcb span.nm{display:block;padding:5px 7px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc.miss .rcb{border-color:#f59e0b}
+.rcm{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.rc:hover .rcm,.rc:focus-within .rcm{opacity:1}
+@media (hover:none){.rcm{opacity:1}}
+.rcm button{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
+#rca{margin-bottom:10px;padding:9px 11px;border:1px solid var(--or);border-radius:12px;background:var(--tint);font-size:13px}
+#rca[hidden]{display:none}
+#rca .act{margin-top:8px}
+#rca .act button{padding:6px 10px;font-size:13px}
+
 /* ────────── Checkpoint (linha "Modelo") ────────── */
 .ckw{margin-bottom:12px}
 .ckr{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
@@ -385,6 +447,15 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <div class="brand"><h1>Gerador de prompts</h1><span class="navs"><a class="nav" href="galeria.html"><iconify-icon icon="lucide:images" width="18" height="18"></iconify-icon>Galeria</a><a class="nav" href="jogo.html"><iconify-icon icon="lucide:gamepad-2" width="18" height="18"></iconify-icon>Jogo</a></span></div>
 <div class="scroll">
 
+<!-- ────────── Seção Receitas: um estilo inteiro salvo (modelo, LoRAs e configurações) ────────── -->
+<details open><summary><iconify-icon icon="lucide:book-marked" width="18" height="18"></iconify-icon>Receitas<iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
+<div id="rca" hidden><span id="rcan"></span><div class="act"><button id="rcup" type="button">Atualizar</button><button id="rcun" type="button">Desfazer</button><button id="rcex" type="button">Sair</button></div></div>
+<div id="rcl"></div>
+<p class="hint" id="rc0">Nenhuma receita ainda. Uma receita guarda o modelo, os LoRAs e as configurações. Salve a atual ou abra uma imagem e clique em "Salvar como receita".</p>
+<div class="act"><button id="rcnew" type="button"><iconify-icon icon="lucide:plus" width="18" height="18"></iconify-icon>Salvar atual como receita</button></div>
+<p class="hint" id="rcst" role="status"></p>
+</div></details>
+
 <!-- ────────── Seção Personagem: garota, garoto, aleatório, favorita, raça, cenário, enquadramento ────────── -->
 <details open><summary><iconify-icon icon="lucide:user-round" width="18" height="18"></iconify-icon>Personagem<iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
 <div class="mode" role="group" aria-label="Personagem">
@@ -439,8 +510,13 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 </div>
 </div></details>
 
-<!-- ────────── Seção Saída: formato, velocidade, quantidade ────────── -->
+<!-- ────────── Seção Saída: estilo, formato, velocidade, quantidade ────────── -->
 <details open><summary><iconify-icon icon="lucide:image" width="18" height="18"></iconify-icon>Saída<iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
+<div class="sl"><label class="lb" for="est" style="margin:0">Estilo</label><output id="esto" for="est">Automático</output></div>
+<input type="range" id="est" min="0" max="3" step="1" value="0" style="margin-bottom:2px">
+<div aria-hidden="true" style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut)"><span>Auto</span><span>2D</span><span>3D</span><span>Realista</span></div>
+<p class="hint" id="estn"></p>
+<label class="ck" style="margin-bottom:14px" title="Tira as cores do prompt (cabelo, olhos, pele, roupa e luz). Não coloca nenhuma tag: o preto e branco vem do LoRA."><input type="checkbox" id="semcor">Sem cores</label>
 <span class="lb" id="fml">Formato</span>
 <input type="hidden" id="fmt" value="p">
 <div class="pair fmt" role="group" aria-labelledby="fml">
@@ -450,9 +526,9 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <span class="lb" id="spl">Velocidade</span>
 <input type="hidden" id="speed" value="">
 <div class="spd" role="group" aria-labelledby="spl">
-<button data-v="" aria-pressed="true" aria-label="Completo" title="Completo: workflow original, com hires fix e tile upscale"><iconify-icon icon="lucide:gem" width="26" height="26"></iconify-icon></button>
-<button data-v="fast" aria-pressed="false" aria-label="Rápido" title="Rápido: 26 steps, sem o tile upscale final"><iconify-icon icon="lucide:zap" width="26" height="26"></iconify-icon></button>
-<button data-v="ultra" aria-pressed="false" aria-label="Ultra-rápido" title="Ultra-rápido: 26 steps, sem hires fix e sem tile upscale"><iconify-icon icon="lucide:fast-forward" width="26" height="26"></iconify-icon></button>
+<button data-v="" aria-pressed="true" aria-label="Completo" title="Completo: hires fix e tile upscale"><iconify-icon icon="lucide:gem" width="26" height="26"></iconify-icon></button>
+<button data-v="fast" aria-pressed="false" aria-label="Rápido" title="Rápido: só o tile upscale, sem hires fix"><iconify-icon icon="lucide:zap" width="26" height="26"></iconify-icon></button>
+<button data-v="ultra" aria-pressed="false" aria-label="Ultra-rápido" title="Ultra-rápido: só a imagem, sem hires fix e sem tile upscale"><iconify-icon icon="lucide:fast-forward" width="26" height="26"></iconify-icon></button>
 </div>
 <span class="lb" id="ql">Quantidade</span>
 <div class="pair qty" role="group" aria-labelledby="ql">
@@ -480,7 +556,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <div class="duo"><div class="fld"><label for="pfp">Retrato (L×A)</label><input type="text" id="pfp" inputmode="numeric" autocomplete="off" spellcheck="false"></div><div class="fld"><label for="pfl">Paisagem (L×A)</label><input type="text" id="pfl" inputmode="numeric" autocomplete="off" spellcheck="false"></div></div>
 <label class="lb" for="pfq">Prompt de qualidade (começo do prompt)</label>
 <textarea id="pfq" rows="4" spellcheck="false"></textarea>
-<p class="hint">O negativo de cada modelo fica na seção Negativo. No Rápido e no Ultra-rápido, os steps ficam limitados a 26.</p>
+<p class="hint">O negativo de cada modelo fica na seção Negativo.</p>
 <div class="act"><button id="pfreset" type="button"><iconify-icon icon="lucide:rotate-ccw" width="18" height="18"></iconify-icon>Restaurar o padrão deste modelo</button></div>
 </div>
 </div></details>
@@ -493,12 +569,6 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <p class="hint">Vale para as próximas imagens. Fica salvo neste navegador.</p>
 </div></details>
 
-<!-- ────────── Seção Conexão: endereço do ComfyUI ──────────
-     Mude o value se o seu ComfyUI usa outra porta.
--->
-<details><summary><iconify-icon icon="lucide:plug" width="18" height="18"></iconify-icon>Conexão<iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
-<label class="lb" for="url">Endereço do ComfyUI</label><input type="text" id="url" value="http://127.0.0.1:8188">
-</div></details>
 </div>
 
 <!-- ────────── Botões de baixo: GENERATE e Enviar ────────── -->
@@ -510,18 +580,19 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 <!-- ────────── Área da direita ────────── -->
 <main class="stage">
-<div class="bar"><p id="st" role="status"></p><button id="clr" aria-label="Limpar a tela" title="Limpar a tela (as imagens da galeria continuam guardadas)"><iconify-icon icon="lucide:trash-2" width="20" height="20"></iconify-icon></button><span class="cfgw"><button id="cfg" class="gear" aria-label="Configurações" aria-expanded="false" aria-controls="pop" title="Configurações"><iconify-icon icon="lucide:settings" width="20" height="20"></iconify-icon></button>
+<div class="bar"><p id="st" role="status"></p><button id="sideb" class="gear" type="button" aria-controls="side" aria-expanded="false" title="Persona e roupa"><iconify-icon icon="lucide:panel-right-open" width="20" height="20"></iconify-icon><span class="sbn" id="sideb_n" hidden></span></button><button id="clr" aria-label="Limpar a tela" title="Limpar a tela (as imagens da galeria continuam guardadas)"><iconify-icon icon="lucide:trash-2" width="20" height="20"></iconify-icon></button><span class="cfgw"><button id="cfg" class="gear" aria-label="Configurações" aria-expanded="false" aria-controls="pop" title="Configurações"><iconify-icon icon="lucide:settings" width="20" height="20"></iconify-icon></button>
 
 <!-- ────────── Janela da engrenagem (configurações) ────────── -->
 <div id="pop" role="dialog" aria-label="Configurações" hidden>
 <p class="pt">Configurações</p>
+<label class="lb" for="url" style="margin-top:6px">Endereço do ComfyUI</label><input type="text" id="url" value="http://127.0.0.1:8188">
 <label class="ck"><input type="checkbox" id="anim">Animações (anime.js)</label>
 <p class="hint" id="animnote"></p>
 <label class="ck"><input type="checkbox" id="snd">Aviso sonoro ao terminar a fila</label>
 <span class="lb" id="upml" style="margin-top:14px">Upscale</span>
 <div class="seg" id="upm" role="group" aria-labelledby="upml"><button type="button" data-v="0" aria-pressed="true">Fiel</button><button type="button" data-v="1" aria-pressed="false">Com detalhes</button></div>
 <p class="hint" id="upnote"></p>
-<div class="pf"><label class="lb" for="hfd" style="margin-top:14px">Hires fix: denoise</label><input type="number" id="hfd" min="0.05" max="0.8" step="0.05"></div><label class="ck"><input type="checkbox" id="bold">Modo ousado</label>
+<div class="pf"><label class="lb" for="hfd" style="margin-top:14px">Hires fix: denoise</label><input type="number" id="hfd" min="0.05" max="0.8" step="0.05"><label class="lb" for="fdd" style="margin-top:14px">Melhorar rosto: denoise</label><input type="number" id="fdd" min="0.1" max="0.7" step="0.05"></div><label class="ck"><input type="checkbox" id="bold">Modo ousado</label>
 <p class="hint">Desligado: coloca a tag general no começo do prompt.</p>
 <span class="lb" style="margin-top:14px">Backup</span>
 <div class="act" style="margin-top:0"><button id="bkexp" type="button"><iconify-icon icon="lucide:download" width="18" height="18"></iconify-icon>Exportar</button><button id="bkimp" type="button"><iconify-icon icon="lucide:upload" width="18" height="18"></iconify-icon>Importar</button></div>
@@ -541,6 +612,43 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <!-- ────────── Galeria: as imagens entram aqui ────────── -->
 <div id="res"></div>
 </main>
+
+<!-- ────────── Painel da direita: Persona e Roupa (botão no topo abre e fecha) ────────── -->
+<aside id="side" aria-label="Persona e roupa" hidden>
+<div class="sideh"><strong>Persona e roupa</strong><button class="ibtn" id="sidex" type="button" aria-label="Fechar o painel" title="Fechar"><iconify-icon icon="lucide:panel-right-close" width="20" height="20"></iconify-icon></button></div>
+<div class="scroll">
+<!-- ────────── Persona: personagens com nome, LoRA e tags próprias ────────── -->
+<details id="eld" open><summary><iconify-icon icon="lucide:users-round" width="18" height="18"></iconify-icon>Persona<span class="fixb" id="elb" hidden></span><iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
+<div id="ell"></div>
+<p class="hint" id="el0">Nenhuma persona ainda. Crie uma com o LoRA e as tags dela.</p>
+<label class="ck"><input type="checkbox" id="elrp_on" checked>Usar a roupa do personagem</label>
+<div class="act"><button id="elnew" type="button"><iconify-icon icon="lucide:user-round-plus" width="18" height="18"></iconify-icon>Nova persona</button></div>
+<form id="elf" hidden autocomplete="off" onsubmit="return false">
+<label class="lb" for="eln" style="margin-top:0">Nome</label><input class="tx" id="eln" maxlength="60">
+<label class="lb" for="elg">Tipo</label><select id="elg"><option value="girl">Garota</option><option value="boy">Garoto</option></select>
+<label class="lb" for="ello">LoRA (opcional)</label><input class="tx" id="ello" list="ellist" placeholder="Digite para buscar" spellcheck="false"><datalist id="ellist"></datalist>
+<div class="sl" style="margin-top:12px"><label class="lb" for="elfo" style="margin:0">Força</label><output id="elfoo" for="elfo">0.80</output></div><input type="range" id="elfo" min="0" max="2" step="0.05" value="0.8">
+<label class="lb" for="ela">Tags de ativação</label><textarea class="tx" id="ela" rows="2" spellcheck="false" placeholder="palavra do LoRA, nome do personagem"></textarea>
+<label class="lb" for="elt">Aparência</label><textarea class="tx" id="elt" rows="3" spellcheck="false" placeholder="white hair, twintails, green eyes"></textarea>
+<label class="lb" for="elr">Roupa (opcional)</label><textarea class="tx" id="elr" rows="2" spellcheck="false" placeholder="Vazio: usa a roupa do sorteio"></textarea>
+<div id="els"></div>
+<label class="ck" title="O modo ousado fica sempre desligado para este personagem."><input type="checkbox" id="elm">Menor de idade</label>
+<p class="hint" id="elh" role="status"></p>
+<div class="act"><button id="elok" type="submit">Salvar</button><button id="elno" type="button">Cancelar</button></div>
+</form>
+<p class="hint" id="elst" role="status"></p>
+</div></details>
+
+<!-- ────────── Seção Roupa: conjuntos e cor ────────── -->
+<details id="cjd" open><summary><iconify-icon icon="lucide:shirt" width="18" height="18"></iconify-icon>Roupa<span class="fixb" id="cjb" hidden></span><iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
+<span class="lb" id="cjl">Conjunto</span>
+<div id="cjg" role="group" aria-labelledby="cjl"></div>
+<p class="hint" id="cjh"></p>
+<span class="lb" id="cjcl">Cor da roupa</span>
+<div id="cjc" role="group" aria-labelledby="cjcl"></div>
+</div></details>
+</div>
+</aside>
 </div>
 
 <!-- ────────── No celular, deixa só a primeira seção aberta ────────── -->
@@ -590,9 +698,20 @@ function pose(){return Math.random()<.3?pick(POSESETS):[pick(looks),pick(poses)]
 // Duas cores por roupa, para combinar. Peça que já tem cor fica como está.
 const COR_RX=/\b(black|white|grey|red|pink|purple|blue|green|yellow|orange|brown|aqua|gold|silver|beige)\b/;
 const COR_PECA=[[/short kimono|furisode|kimono/,"kimono"],[/yukata/,"yukata"],[/hakama/,"hakama"],[/haori/,"haori"],[/dress|gown/,"dress"],[/skirt/,"skirt"],[/shorts/,"shorts"],[/^(cargo )?pants$/,"pants"],[/cardigan/,"cardigan"],[/sweater(?! vest)|turtleneck/,"sweater"],[/\bvest\b/,"vest"],[/blazer|jacket/,"jacket"],[/coat/,"coat"],[/hoodie/,"hoodie"],[/shirt|blouse/,"shirt"],[/capelet/,"capelet"],[/\bcape\b|cloak/,"cape"],[/corset/,"corset"],[/bodysuit/,"bodysuit"],[/one-piece swimsuit/,"one-piece swimsuit"],[/bikini/,"bikini"],[/sarong/,"sarong"],[/\bobi\b/,"obi"],[/scarf/,"scarf"],[/tunic/,"tunic"]];
-function corRoupa(cl){const c1=pick(CORES),c2=pick((Math.random()<NEUTRA_P?CORES_NEUTRAS:CORES).filter(x=>x!==c1)),p=[c1,c2],peca=x=>{const m=COR_PECA.find(([re])=>re.test(x)&&!/ (trim|print|collar)/.test(x)&&!/around waist|bikini bottom/.test(x));return m?m[1]:null;};
+function corRoupa(cl){const c1=CJ_COR||pick(CORES),c2=pick((Math.random()<NEUTRA_P?CORES_NEUTRAS:CORES).filter(x=>x!==c1)),p=[c1,c2],peca=x=>{const m=COR_PECA.find(([re])=>re.test(x)&&!/ (trim|print|collar)/.test(x)&&!/around waist|bikini bottom/.test(x));return m?m[1]:null;};
  const feito=new Set(cl.filter(x=>COR_RX.test(x)).map(peca).filter(Boolean)),out=[];let n=0;
  cl.forEach(x=>{out.push(x);const k=peca(x);if(!k||feito.has(k)||COR_RX.test(x)||/uniform|denim/.test(x)||n>=3)return;feito.add(k);out.push(p[n++%2]+" "+k);});return out;}
+// Conjuntos de roupa (CONJ, no listas.js). CJ = marcados no painel; vazio = sorteio.
+let CJ=[],CJ_COR="",CJ_OFF=false;try{const x=JSON.parse(localStorage.getItem("conj")||"null");if(x){CJ=(Array.isArray(x.ids)?x.ids:[]).filter(i=>CONJ.some(c=>c.id===i));CJ_COR=CORES.includes(x.cor)?x.cor:"";CJ_OFF=!!x.off;}}catch(e){}
+function cjPick(to,free,bold){const ok=CONJ.filter(c=>bold||!c.ous);if(CJ_OFF)return null;
+ if(CJ.length){const L=ok.filter(c=>CJ.includes(c.id));return L.length?pick(L):null;}
+ const L=ok.filter(c=>c.cen.includes(free?"Livre":to.n));return L.length&&Math.random()<(free?CONJ_P_LIVRE:CONJ_P)?pick(L):null;}
+// O LoRA da palavra-gatilho está ligado?
+const cjGat=t=>UL.some(u=>u.on&&!u.miss&&(u.tags||[]).some(x=>ulNorm(x.t)===ulNorm(t)));
+// Devolve as peças e, se for de costas, o personagem com a câmera trocada.
+function cjTags(c,who){const cor=c.cor==="livre"?CJ_COR||pick(c.cores||CORES):"",tem=c.gat&&cjGat(c.gat);let costas=who.includes("from behind")||who.includes("facing away");
+ if(c.tras&&!costas&&Math.random()<(c.ptras||0)){costas=true;who=[...who.filter(x=>!views.includes(x)&&!looks.includes(x)),"from behind","looking back"];}
+ return {who,cl:[...new Set([...(c.gat?(tem?[c.gat]:c.sem||[]):[]),...c.tags.map(x=>x.replace("{c}",cor)),...(costas?c.tras||[]:c.frente||[]),pick(ACC.filter(x=>/earring|necklace|choker|bracelet|ribbon|hair (ornament|flower)|hairclip/.test(x)))])]};}
 // Tom de pele (lista SKIN). Para garoto, troca "female" por "male".
 function skinTags(g){return Math.random()<SKIN_P?pick(SKIN).map(x=>g==="girl"?x:x.replace("female","male")):[];}
 function bodyTags(g){if(g!=="girl")return Math.random()<.4?[pick(["muscular male","tall"])]:[];return [...(Math.random()<.7?[pick(BODY)]:[]),...(Math.random()<.136?["curvy"]:[])];}
@@ -605,7 +724,7 @@ function dar(g){return g==="girl"&&Math.random()<.6?many(DARING,2):[];}
 // Tags adicionadas pelo Garimpo de tags (garimpo.html). Ficam no ComfyUI, em
 // output/gerador/tags.json, e numa cópia no navegador (chave "tags_extra").
 // Entram por cima das listas do listas.js. As marcadas como ousadas vão
-// também para OUS_SO e nunca entram no cenário Uniforme escolar.
+// também para OUS_SO e nunca entram no cenário Escola.
 const TX_LISTS={cams,views,looks,poses,exps,hairs,hairx,hcol,ecol,faces,BODY,ONE,TOP,BOT,FOOT,HAND,DET,ACC,LOC,ENV,lights,depth,comp};
 const TX_OUS=new Set();
 function txMerge(j){if(!j||typeof j!=="object")return;const a=j.add||{};
@@ -658,7 +777,7 @@ function renderF(){
 }
 // 
 // Lembra as caixinhas Manter a roupa, Usar LoRAs e seeds, Limitado ao enquadramento.
-["fkeep","fseed","frfilt"].forEach(k=>{try{const m=localStorage.getItem(k+"_on");if(m!==null)$(k).checked=m==="1";}catch(e){}$(k).onchange=()=>{try{localStorage.setItem(k+"_on",$(k).checked?"1":"0");}catch(e){}};});
+["fkeep","fseed","frfilt","semcor"].forEach(k=>{try{const m=localStorage.getItem(k+"_on");if(m!==null)$(k).checked=m==="1";}catch(e){}$(k).onchange=()=>{try{localStorage.setItem(k+"_on",$(k).checked?"1":"0");}catch(e){}};});
 renderF();
 // 
 // Lembra o enquadramento escolhido.
@@ -697,32 +816,130 @@ function frameKeep(t,lv,kind){
 //   1. qualidade   2. personagem   3. roupa   4. cenário
 // ══════════════════════════════════════════════════════════════════
 function make(){
- const fav=mode==="fav", F=fav?curF():null, g=mode==="rand"?pick(["girl","boy"]):(fav?(F?F.g:"girl"):mode), sc=$("scene").value, free=sc==="free", t=free?{n:"Livre",o:[],s:[]}:(sc===""?pick(T):T[+sc]), to=(sc===""||free||$("match").checked)?t:pick(T);
+ const fav=mode==="fav", F=fav?curF():null, EL=fav?null:elCur(), g=EL?EL.g:mode==="rand"?pick(["girl","boy"]):(fav?(F?F.g:"girl"):mode), sc=$("scene").value, free=sc==="free", t=free?{n:"Livre",o:[],s:[]}:(sc===""?pick(T):T[+sc]), to=(sc===""||free||$("match").checked)?t:pick(T);
  const tag=g==="girl"?"1girl":"1boy";
  const fr=$("frame").value,camt=()=>({portrait:["portrait"],upper:["upper body"],both:["portrait","upper body"],cowboy:["cowboy shot"],full:["full body"]}[fr]||[pick(cams)]);
  let who=[tag,"solo",...camt(),pick(views),...pose(),pick(exps),pick(hcol),pick(hairs),...many(hairx,2),pick(ecol),...many(faces,2),...skinTags(g),...bodyTags(g),...many(depth,2)];
  if(fav&&F){who=[tag,"solo",...camt(),pick(views),...pose(),...(F.ex||[pick(exps)]),...F.who,...many(depth,1)];}
  else if(fav){who=[tag,"solo",...FAV.id,...camt(),pick(views),...pose(),...FAV.ex,...FAV.tr,...FAV.det,pick(hairx),...many(depth,1)];}
+ // Personagem do elenco: nome, LoRA e aparência são dele; o sorteio fica com câmera, pose e expressão.
+ else if(EL)who=[tag,"solo",...camt(),...elTags(EL.a),...elTags(EL.t),pick(views),...pose(),pick(exps),...many(depth,2)];
  else{const rc=$("race").value; if(rc)who=addRace(who,rc); else{const tr=pick([null,null,null,null,...Object.keys(RACE)]); if(tr&&g==="girl")who=addRace(who,tr);}}
  const out=g==="girl"?to.o:(to.ob||[...many(bT,4),...to.o.slice(0,3)]);
  let clothes=fav&&F&&$("fkeep").checked?F.cl:(fav&&!F)?[...FAV.cl,...many([...DET,...ACC],3)]:(free?[...freeOutfit(g),...dar(g)]:[...(g==="girl"?(to.k||[]):(to.kb||[])),...(g==="girl"&&to.v?[...pick(to.v),...many(to.va,3)]:many(out,Math.min(7,out.length))),...many([...DET,...ACC],2),...dar(g)]);
+ const elr=EL&&$("elrp_on").checked?elTags(EL.r):[];if(elr.length)clothes=elr;
  const scene=free?[pick(LOC),...many(ENV,3),...many(lights,2),pick(comp)]:[...many(t.s,Math.min(6,t.s.length)),...many(lights,2),pick(comp)];
  // Modo ousado: listas OUS_ no listas.js. Com uniforme escolar ele fica sempre desligado.
- const ESC=[t,to].some(z=>z&&z.n==="Uniforme escolar")||clothes.some(x=>/school uniform|serafuku|sailor collar/.test(x));
+ const ESC=!!(EL&&elMenor(EL))||[...who,...clothes].some(x=>RX_MENOR.test(x)||/school uniform|serafuku|sailor collar/.test(x))||[t,to].some(z=>z&&z.n==="Escola")||clothes.some(x=>/school uniform|serafuku|sailor collar/.test(x));
  const bold=$("bold").checked&&!ESC,SUG=new Set(OUS_SO),mar=free||to.n==="Praia"||to.n==="Piscina";
- if(bold&&!(fav&&F&&$("fkeep").checked)){who.push(...many(g==="girl"?OUS_POSE_G:OUS_POSE_B,2));clothes.push(...many(g==="girl"?OUS_ROUPA_G.filter(x=>mar||!/bikini/.test(x)):OUS_ROUPA_B,2));
-  if(free&&g==="girl"&&Math.random()<OUS_CAMISOLA_P)clothes.push(pick(OUS_CAMISOLA));}
- if(!fav)clothes=corRoupa(clothes);
+ // Conjunto de roupa: entra inteiro no lugar da roupa sorteada, sem peças soltas por cima.
+ const cj=!fav&&!elr.length&&g==="girl"&&!ESC?cjPick(to,free,bold):null;if(cj){const r=cjTags(cj,who);who=r.who;clothes=r.cl;}
+ if(bold&&!(fav&&F&&$("fkeep").checked)){who.push(...many(g==="girl"?OUS_POSE_G:OUS_POSE_B,2));if(!cj&&!elr.length)clothes.push(...many(g==="girl"?OUS_ROUPA_G.filter(x=>mar||!/bikini/.test(x)):OUS_ROUPA_B,2));
+  if(!cj&&!elr.length&&free&&g==="girl"&&Math.random()<OUS_CAMISOLA_P)clothes.push(pick(OUS_CAMISOLA));}
+ if(!fav&&!cj&&!elr.length)clothes=corRoupa(clothes);
  const BANS=new Set([...(t.ban||[]),...(to.ban||[])]),F2=a=>a.filter(x=>!(ESC&&(TX_OUS.has(x)||DARING.includes(x)||/breasts|thick thighs|wide hips|curvy/.test(x)))&&!BANS.has("="+x)&&![...BANS].some(b=>x.includes(b))&&(bold||!SUG.has(x)));
  if(fr==="bg"){const sc2=free?[pick(LOC),...many(ENV,4),...many(lights,2),pick(comp)]:[...many(t.s,Math.min(7,t.s.length)),...many(lights,2),pick(comp)];
   return {txt:[(bold?pf().q:"general, "+pf().q),"",["no humans","scenery",...many(depth,2)].join(", ")+",","",sc2.join(", ")].join("\n"),theme:t.n};}
  // Caixinha desligada: volta o sorteio antigo, com roupa e pose do corpo todo em qualquer enquadramento.
  const lv=$("frfilt").checked?frameLevel(who):"full",W=F2(who).filter(x=>frameKeep(x,lv,"who")),C=F2(clothes).filter(x=>frameKeep(x,lv,"cl"));
- return {txt:[(bold?pf().q:"general, "+pf().q),"",W.join(", ")+",","",C.join(", ")+",","",F2(scene).join(", ")].join("\n"),theme:t.n};
+ return {txt:[(bold?pf().q:"general, "+pf().q),"",W.join(", ")+",","",C.join(", ")+",","",F2(scene).join(", ")].join("\n"),theme:(EL?EL.n+" · ":"")+t.n+(cj?" · Roupa: "+cj.n:"")};
 }
 // 
 // Botão GENERATE: monta o prompt e mostra no painel.
-$("gen").onclick=()=>{const r=make();delete $("txt").dataset.src;$("txt").value=ulInject(r.txt,ulPack());$("txt").hidden=true;$("edit").setAttribute("aria-pressed","false");$("theme").textContent=(mode==="fav"?"Favorita: "+(curF()?curF().name:"padrão")+" · ":"")+($("scene").value?"Cenário: ":"Cenário sorteado: ")+r.theme;$("out").style.display="block";$("send").hidden=false;if($("auto").checked)sendN();};
+// (o estilo da PARTE 7B entra aqui e de novo no envio)
+$("gen").onclick=()=>{const r=make();delete $("txt").dataset.src;$("txt").value=scText(estText(ulInject(r.txt,ulPack())));$("txt").hidden=true;$("edit").setAttribute("aria-pressed","false");$("theme").textContent=(mode==="fav"?"Favorita: "+(curF()?curF().name:"padrão")+" · ":"")+($("scene").value?"Cenário: ":"Cenário sorteado: ")+r.theme;$("out").style.display="block";$("send").hidden=false;if($("auto").checked)sendN();};
+
+// Painel Roupa: marca um ou vários conjuntos (sorteia entre os marcados) e a cor.
+const CC_HEX={black:"#17151c",white:"#ffffff",grey:"#8b8b93",red:"#d62839",pink:"#f48fb1",purple:"#7e57c2",blue:"#2f6fd6",green:"#2e9e5b",yellow:"#f4c20d",orange:"#ff8a1f",brown:"#7a4a2b",aqua:"#35c9c9"};
+const CC_N={black:"Preto",white:"Branco",grey:"Cinza",red:"Vermelho",pink:"Rosa",purple:"Roxo",blue:"Azul",green:"Verde",yellow:"Amarelo",orange:"Laranja",brown:"Marrom",aqua:"Água"};
+const CC_ARCO="conic-gradient(#d62839,#ff8a1f,#f4c20d,#2e9e5b,#35c9c9,#2f6fd6,#7e57c2,#f48fb1,#d62839)";
+function cjSave(){try{localStorage.setItem("conj",JSON.stringify({ids:CJ,cor:CJ_COR,off:CJ_OFF}));}catch(e){}cjRender();}
+function cjRender(){const bold=$("bold").checked,G=$("cjg"),foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.cj:null;G.innerHTML="";
+ const mk=(id,n,ico,on,fn,o={})=>{const b=document.createElement("button");b.type="button";b.className="cj";b.dataset.cj=id;b.setAttribute("aria-pressed",String(on));b.innerHTML='<iconify-icon icon="lucide:'+ico+'" width="18" height="18"></iconify-icon>';const s=document.createElement("span");s.textContent=n;b.appendChild(s);if(o.bg){const i=document.createElement("i");i.style.background=o.bg;b.appendChild(i);}b.title=o.t||n;b.disabled=!!o.off;b.onclick=fn;G.appendChild(b);};
+ mk("sort","Sorteio","shuffle",!CJ_OFF&&!CJ.length,()=>{CJ=[];CJ_OFF=false;cjSave();},{t:"Roupa do cenário e, às vezes, um conjunto que combine"});
+ mk("off","Só do cenário","map-pin",CJ_OFF,()=>{CJ=[];CJ_OFF=true;cjSave();},{t:"Nunca usa os conjuntos"});
+ CONJ.forEach(c=>mk(c.id,c.n,c.ico,CJ.includes(c.id),()=>{CJ_OFF=false;CJ=CJ.includes(c.id)?CJ.filter(x=>x!==c.id):[...CJ,c.id];cjSave();},{off:c.ous&&!bold,bg:c.cor==="livre"?CC_ARCO:CC_HEX[c.cor],t:c.tags.filter(x=>!x.includes("{c}")).join(", ")+(c.cor==="livre"?"\nCor livre":"\nCor fixa: "+CC_N[c.cor])+(c.ous&&!bold?"\nPrecisa do modo ousado":"")+(c.gat?"\nLoRA: "+c.gat:"")}));
+ const C=$("cjc"),foc2=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.cc:null;C.innerHTML="";["",...new Set(CORES)].forEach(k=>{const b=document.createElement("button");b.type="button";b.className="cc";b.dataset.cc=k||"arco";b.style.background=k?CC_HEX[k]:CC_ARCO;b.title=k?CC_N[k]:"Sorteada";b.setAttribute("aria-label","Cor: "+b.title);b.setAttribute("aria-pressed",String(CJ_COR===k));b.onclick=()=>{CJ_COR=k;cjSave();};C.appendChild(b);});
+ if(foc){const b=G.querySelector('[data-cj="'+foc+'"]');if(b)b.focus();}if(foc2){const b=C.querySelector('[data-cc="'+foc2+'"]');if(b)b.focus();}
+ const A=CONJ.filter(c=>CJ.includes(c.id)),semOus=A.filter(c=>c.ous&&!bold),fixa=A.filter(c=>c.cor!=="livre"),gat=A.filter(c=>c.gat&&!cjGat(c.gat));
+ $("cjb").hidden=!A.length;$("cjb").textContent=A.length;
+ $("cjh").textContent=A.length?[A.length>1?"Sorteia entre os "+A.length+" marcados.":"",semOus.length?"Ligue o modo ousado para usar: "+semOus.map(c=>c.n).join(", ")+".":"",CJ_COR&&fixa.length?"Cor fixa, não muda: "+fixa.map(c=>c.n).join(", ")+".":"",gat.length?"Sem o LoRA de "+gat.map(c=>"\""+c.gat+"\"").join(", ")+": usa peças parecidas.":""].filter(Boolean).join(" "):"";}
+setTimeout(()=>{cjRender();$("bold").addEventListener("change",cjRender);$("cjd").addEventListener("toggle",cjRender);},0);
+
+// Painel da direita (Persona e Roupa): abre e fecha pelo botão do topo, e lembra como ficou.
+function sideSet(on,save){$("side").hidden=!on;document.querySelector(".app").classList.toggle("side",on);$("sideb").setAttribute("aria-expanded",String(on));$("sideb").title=on?"Fechar Persona e roupa":"Persona e roupa";if(save)try{localStorage.setItem("side_on",on?"1":"0");}catch(e){}}
+$("sideb").onclick=()=>sideSet($("side").hidden,true);$("sidex").onclick=()=>{sideSet(false,true);$("sideb").focus();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("side").hidden&&innerWidth<860&&VW.hidden){sideSet(false,true);$("sideb").focus();}});
+try{sideSet(localStorage.getItem("side_on")==="1",false);}catch(e){}
+// Quantas coisas estão escolhidas lá dentro (persona e conjuntos), para ver com o painel fechado.
+setInterval(()=>{try{const n=(typeof elCur==="function"&&elCur()?1:0)+CJ.length,b=$("sideb_n");b.hidden=!n;b.textContent=n;}catch(e){}},800);
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 7B · ESTILO (2D, 3D, REALISTA)
+// O slider da seção Saída. Em Auto, nada muda no prompt.
+//   pos    tags colocadas no começo do prompt
+//   neg    tags colocadas no começo do negativo
+//   tira   tags que brigam com o estilo: saem do prompt, venham de onde vierem
+//          (qualidade, LoRA, Garimpo ou digitadas na mão)
+//   solta  tags que saem do NEGATIVO, porque cancelariam o estilo escolhido
+// EST_PESO  força das tags do estilo (1 = normal)
+// ══════════════════════════════════════════════════════════════════
+const EST_PESO=1.2;
+const EST_2D=["2d","flat color","flat colors","flat shading","cel shading","cel-shading","anime coloring","anime screencap","cartoon","lineart","line art","intricate lineart","sketch","manga","comic","toon \\(style\\)","traditional media","watercolor","watercolor \\(medium\\)"];
+const EST_3D=["3d","2.5d","cgi","3d render","3d model","render","rendered","octane render","unreal engine","blender \\(medium\\)"];
+const EST_RE=["realistic","photorealistic","hyperrealistic","hyperrealism","photorealism","photo","photo \\(medium\\)","photograph","photography","raw photo","real life"];
+const ESTILOS=[
+ {n:"Automático",pos:[],neg:[],tira:[],solta:[],nota:""},
+ {n:"2D",pos:["2d","anime"],neg:["realistic","photorealistic","hyperrealistic","3d","2.5d","cgi"],tira:[...EST_3D,...EST_RE],solta:[...EST_2D,"anime","anime style"],nota:""},
+ // "anime" pode ficar no 3D: existe anime em 3D.
+ {n:"3D",pos:["3d"],neg:["2d","cartoon","flat color","lineart","sketch","photorealistic","hyperrealistic"],tira:[...EST_2D,...EST_RE],solta:[...EST_3D,"anime","anime style"],nota:""},
+ {n:"Realista",pos:["realistic","photorealistic","hyperrealistic"],neg:["anime","cartoon","2d","3d","2.5d","cgi","flat color","lineart","sketch"],tira:[...EST_2D,...EST_3D,"anime","anime style"],solta:EST_RE,nota:""}];
+let EST=0;try{const v=+localStorage.getItem("estilo");if([1,2,3].includes(v))EST=v;}catch(e){}
+// Versão antiga do slider: continua sendo limpa de imagens e prompts já feitos.
+const EST_VELHOS=[["2d","anime","cartoon"],["3d","2.5d","cgi"]];
+const estBloco=l=>l.length?"("+l.join(", ")+":"+EST_PESO+"), ":"";
+// Tira os blocos que o próprio slider colocou (para trocar de estilo sem acumular).
+function estLimpa(t){ESTILOS.forEach(E=>[E.pos,E.neg].forEach(l=>{if(l.length)t=t.split(estBloco(l)).join("");}));EST_VELHOS.forEach(l=>t=t.split(estBloco(l)).join(""));return t;}
+// Remove tags da lista, mesmo dentro de grupos com peso: "(8k, realistic, hdr):8" vira "(8k, hdr):8".
+function estTira(t,lista){const S=new Set(lista.map(ulNorm));if(!S.size)return t;
+ return t.split("\n").map(L=>{const T=L.split(","),o=[];let abre="";
+  T.forEach(x=>{const m=x.match(/^(\s*)([(\[]*)(.*?)((?::[\d.]+)?(?:[)\]]+(?::[\d.]+)?)*)(\s*)$/),fim=m[4].replace(/\\\)$/,"");
+   let miolo=m[3],fecha=m[4];if(/\\$/.test(miolo)&&/^\)/.test(fecha)){miolo+=")";fecha=fecha.slice(1);}
+   if(miolo.trim()&&S.has(ulNorm(miolo))){if(m[2]&&!/[)\]]/.test(fecha))abre+=m[2];else if(!m[2]&&/[)\]]/.test(fecha)){if(abre)abre="";else if(o.length)o[o.length-1]=o[o.length-1].replace(/\s+$/,"")+fecha;}return;}
+   o.push(abre?m[1]+abre+x.trim():x);abre="";});
+  return o.join(",");}).join("\n").replace(/^[ ,]+(?=\S)/,"");}
+function estText(t){if(!t)return t;t=estLimpa(t);const E=ESTILOS[EST];if(!EST)return t;return estBloco(E.pos)+estTira(t,[...E.tira,...E.pos]);}
+function estNeg(t){t=estLimpa(String(t||""));const E=ESTILOS[EST];if(!EST)return t;return estBloco(E.neg)+estTira(t,[...E.solta,...E.neg]);}
+function estRender(){$("est").value=EST;$("esto").textContent=ESTILOS[EST].n;$("est").setAttribute("aria-valuetext",ESTILOS[EST].n);$("estn").textContent=EST?"Entra no prompt: "+ESTILOS[EST].pos.join(", ")+".":"";}
+$("est").oninput=()=>{EST=+$("est").value;try{localStorage.setItem("estilo",String(EST));}catch(e){}estRender();if($("txt").value)$("txt").value=estText($("txt").value);};
+estRender();
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 7C · SEM CORES
+// Só TIRA cor do prompt, não coloca tag nenhuma (o preto e branco vem do LoRA).
+//   "red kimono" vira "kimono"    "brown hair" e "blue eyes" saem inteiras
+//   preto, branco, cinza e prata ficam: viram o claro e escuro do desenho
+// SC_COR   palavras de cor que saem de dentro da tag
+// SC_FORA  tags que saem inteiras (sem a cor, não sobra nada útil)
+// SC_LUZ   luz e céu que puxam cor     SC_NEG  sai do negativo, porque impediria o preto e branco
+// O bloco de qualidade não é mexido.
+// ══════════════════════════════════════════════════════════════════
+const SC_NOMES="blonde|brown|red|pink|purple|blue|aqua|cyan|green|yellow|orange|gold|golden|beige|violet|teal|turquoise|crimson|lavender|magenta|bronze|copper|peach|maroon|navy";
+const SC_COR=new RegExp("\\b((bright|light|dark|pale|deep|neon|pastel) )?("+SC_NOMES+")(-| )","g");
+const SC_FORA=new RegExp("^((light|dark|bright|pale) )?("+SC_NOMES+")( (hair|eyes|skin|theme|background|trim|eyeliner|eyeshadow|eyelashes|eyebrows|pupils|sclera|nails))?$");
+const SC_OUTRAS=/^(multicolored|multi-colored|colored|two-tone|split-color|streaked|gradient|rainbow) (hair|eyes|skin|inner hair|sclera|nails)$|^colored inner hair$|heterochromia|iridescent|colorful|pastel colors|rainbow|spot color/;
+const SC_LUZ=/^warm |sunset|sunrise|golden hour|evening sky|bright blue sky|neon lights?|christmas lights/;
+const SC_NEG=["monochrome","grayscale","greyscale","black and white","sketch","traditional media","hatching","hatching \\(texture\\)","linear hatching"];
+function scText(t){if(!$("semcor").checked||!t)return t;
+ const P=String(t).split(/(\n\s*\n)/),tg=b=>b.split(/[,\n]/).map(x=>x.trim().replace(/^[(\[]+/,"").replace(/(:[\d.]+)?[)\]]+(:[\d.]+)?$/,m=>/^\)$/.test(m)?m:"").toLowerCase()).filter(Boolean);
+ return P.map((b,i)=>{if(i%2||i===0)return b;
+  const fora=tg(b).filter(x=>SC_FORA.test(x)||SC_OUTRAS.test(x)||SC_LUZ.test(x)),fim=/,\s*$/.test(b);
+  let r=fora.length?estTira(b,fora):b;r=r.replace(SC_COR,"");
+  // "kimono, red kimono" viraria "kimono, kimono": fica um só.
+  const V=new Set();r=r.split("\n").map(L=>L.split(",").filter(x=>{const k=x.trim().toLowerCase();if(!k)return false;if(/[()\[\]]/.test(k))return true;if(V.has(k))return false;V.add(k);return true;}).map(x=>x.trim()).join(", ")).join("\n");
+  return r?(fim?r+",":r):(b.trim()?",":b);}).join("");}
+function scNeg(t){return $("semcor").checked?estTira(String(t||""),SC_NEG):t;}
+$("semcor").addEventListener("change",()=>{if($("txt").value)$("txt").value=scText($("txt").value);});
 
 // ══════════════════════════════════════════════════════════════════
 // PARTE 8 · SEED
@@ -753,7 +970,7 @@ seedUI();
 // sendN    envia a quantidade escolhida
 // send     monta o workflow com a ficha e manda para o ComfyUI
 // ══════════════════════════════════════════════════════════════════
-function mkSnap(){const r=mkSnap0();r.ck=CK;r.ul=r._ful||ulPack();delete r._ful;r.text=ulInject(r.text,r.ul);return r;}
+function mkSnap(){const r=mkSnap0();r.ck=CK;r.ul=r._ful||ulPack();delete r._ful;{const E=mode==="fav"||$("txt").dataset.src==="tags"||/(^|,)\s*no humans\s*(,|$)/m.test(r.text)?null:elCur();if(E){r.el=E.id;if(E.f)r.ul=[...r.ul.filter(u=>u.f!==E.f),{f:E.f,s:+E.s,tags:[],el:1}];}}r.text=scText(estText(ulInject(r.text,r.ul)));r.neg=scNeg(estNeg(r.neg));r.est=EST;r.sc=$("semcor").checked;return r;}
 function mkSnap0(){const sp=$("speed").value;const o={neg:negGet(),text:$("txt").value,steps:pfSteps(sp),pf:pfSnap(),...seeds(),sp,o:$("fmt").value};
  if(mode==="fav"&&$("fseed").checked){const f=curF();if(f&&f.s){Object.assign(o,f.s);if(Array.isArray(f.ul))o._ful=f.ul;else if(f.lora)o._ful=[{f:f.lora,s:1,tags:[]}];}}
  if(seedVal()!=null)Object.assign(o,seeds());
@@ -778,14 +995,15 @@ async function send(snap){
   (snap.ul||[]).forEach(u=>L.push({f:u.f,s:+u.s}));L.forEach((u,i)=>{I["lora_"+(i+1)]={on:true,lora:u.f,strength:u.s};});}
  w[CK_NODE].inputs.ckpt_name=snap.ck||CK_DEF;
  w["3"].inputs.steps=snap.steps;pfApply(w,snap);
- if(snap.sp)w["57"].inputs.images=[snap.sp==="ultra"?"10":"25",0];
+ // Ultra: só a imagem. Rápido: imagem + tile upscale. Completo: imagem + hires fix + tile upscale.
+ if(snap.sp==="ultra")w["57"].inputs.images=["10",0];else if(snap.sp==="fast")w["58"].inputs.image=["10",0];
  w["3"].inputs.seed=snap.s3;w["24"].inputs.seed=snap.s24;w["58"].inputs.seed=snap.s58;
- if(snap.up)upWire(w,snap);else if(snap.hf)hfWire(w,snap);
+ if(snap.up)upWire(w,snap);else if(snap.hf)hfWire(w,snap);else if(snap.fd)fdWire(w,snap);
  wsOpen();st.textContent="Enviando...";const card=mkCard(snap);card._t0=Date.now();$("res").prepend(card);pgMake(card,"Enviando...");
  // O app escolhe o número do pedido e anota antes de enviar: se você sair agora, ele acha a imagem depois.
  const B0=$("url").value.replace(/\/$/,""),pid0=newPid();if(pid0){card._pend=pid0;pendAdd(pid0,snap,B0);}
  try{
-  const res=await fetch($("url").value.replace(/\/$/,"")+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({prompt:w,client_id:CID,...(pid0?{prompt_id:pid0}:{})})});
+  const res=await fetch($("url").value.replace(/\/$/,"")+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({prompt:w,client_id:CID,extra_data:{gerador:{snap}},...(pid0?{prompt_id:pid0}:{})})});
   const d=await res.json().catch(()=>({}));
   if(!res.ok||d.prompt_id!==pid0)pendDel(pid0);
   if(res.ok){card.dataset.pid=d.prompt_id;if(!card.isConnected){pendDel(pid0);cancelJob(d.prompt_id);return;}card._pend=d.prompt_id;pendAdd(d.prompt_id,snap,B0);pgReg(card,d.prompt_id);poll(d.prompt_id,$("url").value.replace(/\/$/,""),card);}else{card.remove();const tx=JSON.stringify(d),ck=snap.ck||CK_DEF,bad=/not in|value_not_in_list/.test(tx)?[...fxFiles(snap),ck].filter(n=>tx.includes(JSON.stringify(n).slice(1,-1))):[];
@@ -831,12 +1049,15 @@ function vbuild(){
  const fon=isFav(card);fb.innerHTML='<iconify-icon icon="'+(fon?"mdi:star":"mdi:star-outline")+'" width="16" height="16"></iconify-icon>'+(fon?"Nos favoritos":"Favoritar");
  fb.onclick=async()=>{await toggleFav(card);if(VC===card)vbuild();};VA.appendChild(fb);
  if(card._im){const hb=document.createElement("button");hb.type="button";const on=GL_KEYS.has(glKey(card._im));hb.innerHTML='<iconify-icon icon="'+(on?"mdi:heart":"mdi:heart-outline")+'" width="16" height="16"></iconify-icon>'+(on?"Na galeria":"Guardar na galeria");hb.onclick=()=>glToggle(card,hb);VA.appendChild(hb);}
+ if(sn.el&&elList().some(e=>e.id===sn.el)){const eb=document.createElement("button");eb.type="button";eb.innerHTML=ic("user-round",16)+"Usar como capa";eb.onclick=async()=>{eb.disabled=true;const e=elList().find(x=>x.id===sn.el),th=await rcThumb(card._u);if(e&&th)await EL_S.op({k:"put",r:{...e,th}});eb.innerHTML=ic("check",16)+"Capa salva";};VA.appendChild(eb);}
+ {const rb=document.createElement("button");rb.type="button";rb.innerHTML=ic("book-marked",16)+"Salvar como receita";rb.onclick=()=>rcFromCard(card,rb);VA.appendChild(rb);}
  const mk=(n,t,f)=>{const b=document.createElement("button");b.type="button";b.innerHTML=ic(n,16)+t;b.onclick=()=>{closeNow();f();};VA.appendChild(b);};
  {const cb=document.createElement("button");cb.type="button";cb.innerHTML=ic("copy",16)+"Copiar prompt";cb.onclick=()=>copyPrompt(sn,cb,1);VA.appendChild(cb);}
+ if(!sn.up&&!sn.fd)mk("scan-face","Melhorar rosto",()=>fdSend(card));
  if(!sn.up&&!sn.hf)mk("wand-sparkles","Hires fix",()=>hfSend(card));
  if(!sn.up)mk("maximize-2","Upscale",()=>upSend(card));
  const r=()=>Math.floor(Math.random()*9e15);
- mk("dices","Variar",()=>send({...sn,up:undefined,upd:undefined,hf:undefined,hfd:undefined,...seedSet(r())}));
+ mk("dices","Variar",()=>send({...sn,up:undefined,upd:undefined,hf:undefined,hfd:undefined,fd:undefined,fdd:undefined,...seedSet(r())}));
  if(sn.s3!=null){const sb=document.createElement("button");sb.type="button";sb.innerHTML=ic("hash",16)+"Copiar seed";sb.title="Seed: "+sn.s3;sb.onclick=()=>copyPrompt({text:String(sn.s3)},sb,1);VA.appendChild(sb);}
 }
 function vshow(card){
@@ -885,7 +1106,12 @@ document.addEventListener("keydown",e=>{if(VW.hidden)return;
 // HIST guarda as últimas 60 imagens (para voltarem ao abrir o app).
 // ══════════════════════════════════════════════════════════════════
 let HIST=[];try{HIST=JSON.parse(localStorage.getItem("hist")||"[]");}catch(e){}
-function saveH(){HIST=HIST.slice(0,60);try{localStorage.setItem("hist",JSON.stringify(HIST));}catch(e){}}
+let SAVE_OK=true;
+function saveH(){HIST=HIST.slice(0,60);try{localStorage.setItem("hist",JSON.stringify(HIST));SAVE_OK=true;}catch(e){SAVE_OK=false;saveWarn(e);}}
+// O navegador não gravou: mostra o motivo e o que está ocupando espaço (em vez de falhar calado).
+function saveWarn(e){let t="";try{const L=Object.keys(localStorage).map(k=>[k,localStorage.getItem(k).length]).sort((a,b)=>b[1]-a[1]),n=L.reduce((a,x)=>a+x[1],0);t=" Ocupado: "+(n/1048576).toFixed(1)+" de 5 MB (maiores: "+L.slice(0,3).map(([k,v])=>k+" "+Math.round(v/1024)+" KB").join(", ")+").";}catch(x){}
+ let b=document.getElementById("svw");if(!b){b=document.createElement("p");b.id="svw";b.setAttribute("role","alert");b.style.cssText="margin:0 0 12px;padding:10px 12px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.12);font-size:13px";$("out").before(b);}
+ b.textContent="O navegador não está gravando o histórico"+(e&&e.name==="QuotaExceededError"?": o armazenamento está cheio.":" ("+(e&&e.name||"erro")+").")+t;}
 // 
 // Animações: o anime.js só é baixado se a caixinha estiver ligada.
 const ANIM={on:false,ok:false,p:null};
@@ -947,7 +1173,7 @@ function durAvg(sp){try{const a=JSON.parse(localStorage.getItem(durKey(sp))||"[]
 function durAdd(sp,ms){try{const a=JSON.parse(localStorage.getItem(durKey(sp))||"[]");a.push(ms);localStorage.setItem(durKey(sp),JSON.stringify(a.slice(-8)));}catch(e){}}
 const fmtT=ms=>{const s=Math.round(ms/1000);return s<90?s+" s":Math.round(s/60)+" min";};
 function queueStatus(sp){const n=$("res").querySelectorAll(".sk").length;if(!n)return false;const a=durAvg(sp);$("st").textContent="Na fila: "+n+(n>1?" imagens":" imagem")+(a?". Estimativa: "+fmtT(a*n)+".":".");return true;}
-function imgDone(card){const sn=card._snap;if(card._res){card._res=false;DONEIMG=true;return;}if(!card._t0)return;const t=Date.now();if(sn)durAdd(sn.hf?"hf":sn.up?(sn.upd?"upd":"up"):sn.sp||"",t-Math.max(card._t0,LASTFIN));LASTFIN=t;DONEIMG=true;queueStatus(sn&&sn.sp);}
+function imgDone(card){const sn=card._snap;if(card._res){card._res=false;DONEIMG=true;return;}if(!card._t0)return;const t=Date.now();if(sn)durAdd(sn.fd?"fd":sn.hf?"hf":sn.up?(sn.upd?"upd":"up"):sn.sp||"",t-Math.max(card._t0,LASTFIN));LASTFIN=t;DONEIMG=true;queueStatus(sn&&sn.sp);}
 // 
 // Tecla Espaço = GENERATE.
 document.addEventListener("keydown",e=>{if(e.code!=="Space"||e.repeat||!VW.hidden)return;const t=e.target,tg=t&&t.tagName;if(["INPUT","TEXTAREA","SELECT","BUTTON","SUMMARY","A"].includes(tg)||(t&&t.isContentEditable))return;e.preventDefault();$("gen").click();});
@@ -976,7 +1202,7 @@ function ulMap(){
  const M=new Map(),put=(v,p)=>{if(Array.isArray(v))v.forEach(x=>put(x,p));else if(typeof v==="string"){const k=ulNorm(v);if(k&&!M.has(k))M.set(k,p);}};
  const G=n=>{try{return Function("return "+n)();}catch(e){return null;}};
  ["cams","views","looks","poses","exps","hairs","hairx","hcol","ecol","faces","traits","SKIN","BODY","POSESETS"].forEach(n=>put(G(n),"who"));
- ["ONE","TOP","BOT","FOOT","HAND","DET","ACC","bT","DARING"].forEach(n=>put(G(n),"cl"));
+ ["ONE","TOP","BOT","FOOT","HAND","DET","ACC","bT","DARING"].forEach(n=>put(G(n),"cl"));CONJ.forEach(c=>put([...c.tags,c.gat||"",...(c.sem||[])].filter(x=>x&&!x.includes("{c}")),"cl"));
  ["depth","lights","comp","LOC","ENV"].forEach(n=>put(G(n),"sc"));
  const TT=G("T");if(Array.isArray(TT))TT.forEach(t=>{put(t.o,"cl");put(t.ob,"cl");put(t.k,"cl");put(t.kb,"cl");put(t.s,"sc");put(t.v,"cl");put(t.va,"cl");});
  const R=G("RACE");if(R)Object.values(R).forEach(v=>put(v,"who"));const RV=G("RACEV");if(RV)Object.values(RV).forEach(v=>put(v,"who"));
@@ -1275,10 +1501,16 @@ const PF_PRESETS=[{re:/velvette/i,name:"Velvette-XL",p:{steps:24,cfg:3,sampler:"
 const pfCopy=o=>JSON.parse(JSON.stringify(o));
 const pfPreset=ck=>PF_PRESETS.find(x=>x.re.test(ck||""))||null;
 function pfDefault(ck){const m=pfPreset(ck);return pfCopy(m?m.p:PF_DEF);}
+let RC_W=null;try{const x=JSON.parse(localStorage.getItem("rec_work")||"null");if(x&&x.id&&x.ck&&x.pf)RC_W=x;}catch(e){}
 let PFS={};try{const x=JSON.parse(localStorage.getItem(PF_KEY)||"{}");if(x&&typeof x==="object")PFS=x;}catch(e){}
-function pfSave(){try{localStorage.setItem(PF_KEY,JSON.stringify(PFS));}catch(e){}}
+function pfSave(){try{localStorage.setItem(PF_KEY,JSON.stringify(PFS));if(RC_W)localStorage.setItem("rec_work",JSON.stringify(RC_W));}catch(e){}}
 function pf(ck){
  ck=ck||CK;
+ // Receita em uso (PARTE 14B): vale a configuração dela.
+ if(RC_W&&RC_W.ck===ck){const P=RC_W.pf;for(const k in PF_DEF)if(P[k]==null)P[k]=pfCopy(PF_DEF[k]);return P;}
+ return pfBase(ck);
+}
+function pfBase(ck){
  if(!PFS[ck]){
   const P=pfDefault(ck);
   // Sem preset: o negativo que o usuário já tinha personalizado antes dos perfis vem junto.
@@ -1289,7 +1521,8 @@ function pf(ck){
 }
 // O que vai junto com cada imagem para Variar e Upscale refazerem igual (prompt e negativo já estão no snap).
 function pfSnap(){const P=pf();return {steps:P.steps,cfg:P.cfg,sampler:P.sampler,scheduler:P.scheduler,clip:P.clip,p:P.p,l:P.l,s:P.s,hd:P.hd};}
-const pfSteps=sp=>{const n=pf().steps;return sp?Math.min(n,26):n;};
+// Os steps são sempre os do modelo (ou da receita); a velocidade não mexe neles.
+const pfSteps=()=>pf().steps;
 // Imagens antigas, de antes dos perfis, não têm pf: foram feitas com os valores padrão.
 function pfDims(snap){const P=snap.pf||PF_DEF;return P[snap.o]||(typeof DIMS!=="undefined"&&DIMS[snap.o])||P.p;}
 function pfApply(w,snap){
@@ -1326,7 +1559,7 @@ function pfRender(){
  $("pfq").oninput=()=>{pf().q=$("pfq").value.replace(/\s*\n\s*/g," ");pfSave();};
  $("neg").oninput=()=>{pf().neg=$("neg").value;pfSave();};
  $("negr").onclick=()=>{pf().neg=pfDefault(CK).neg;pfSave();$("neg").value=pf().neg;};
- $("pfreset").onclick=()=>{if(!confirm("Voltar todas as configurações de "+ulName(CK)+" ao padrão, incluindo o negativo?"))return;PFS[CK]=pfDefault(CK);pfSave();pfRender();};
+ $("pfreset").onclick=()=>{if(!confirm("Voltar todas as configurações de "+ulName(CK)+" ao padrão, incluindo o negativo?"))return;if(RC_W&&RC_W.ck===CK)RC_W.pf=pfDefault(CK);else PFS[CK]=pfDefault(CK);pfSave();pfRender();};
  $("advd").addEventListener("toggle",()=>{if($("advd").open&&!KS_LISTS)ksLists();});
 })();
 {const ck0=ckSet;ckSet=function(f){ck0(f);pfRender();};}
@@ -1424,7 +1657,7 @@ function upSend(card){
  const sn=card._snap,im=card._im;if(!sn||!im){$("st").textContent="Não achei o arquivo desta imagem no ComfyUI.";return;}
  // Tamanho atual da imagem, lido da miniatura já carregada no card: o alvo do upscale parte dele.
  const g=card.querySelector("a img"),mp=g&&g.naturalWidth?g.naturalWidth*g.naturalHeight/1e6:0;
- send({...sn,hf:undefined,hfd:undefined,up:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output",mp},upd:UPD});
+ send({...sn,hf:undefined,hfd:undefined,fd:undefined,fdd:undefined,up:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output",mp},upd:UPD});
 }
 // Imagens do Completo já saem com ~8,7 MP: crescem 1,5x por lado, até 20 MP, para não estourar a memória do ComfyUI.
 const UP_MAXMP=20;
@@ -1448,7 +1681,7 @@ function upWire(w,snap){
 let HFD=0.3;try{const v=+localStorage.getItem("hf_den");if(v>=0.05&&v<=0.8)HFD=v;}catch(e){}
 $("hfd").value=HFD;
 $("hfd").onchange=()=>{const v=+$("hfd").value;if(!(v>=0.05&&v<=0.8)){$("hfd").setAttribute("aria-invalid","true");return;}$("hfd").removeAttribute("aria-invalid");HFD=v;try{localStorage.setItem("hf_den",String(v));}catch(e){}};
-function hfSend(card){const sn=card._snap,im=card._im;if(!sn||!im){$("st").textContent="Não achei o arquivo desta imagem no ComfyUI.";return;}send({...sn,up:undefined,upd:undefined,hf:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"},hfd:HFD});}
+function hfSend(card){const sn=card._snap,im=card._im;if(!sn||!im){$("st").textContent="Não achei o arquivo desta imagem no ComfyUI.";return;}send({...sn,up:undefined,upd:undefined,fd:undefined,fdd:undefined,hf:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"},hfd:HFD});}
 // Sai em 1,5x o tamanho base da imagem, no máximo 2,4 MP: acima disso, com o redesenho, o SDXL começa a errar a anatomia.
 const HF_MAXMP=2.4;
 function hfWire(w,snap){
@@ -1461,12 +1694,45 @@ function hfWire(w,snap){
 
 
 // ══════════════════════════════════════════════════════════════════
+// PARTE 17B · MELHORAR ROSTO DA IMAGEM PRONTA (FaceDetailer)
+// Acha o rosto, recorta, redesenha grande e cola de volta. O resto da imagem não muda.
+// Usa o modelo, os LoRAs, o sampler e o CFG da imagem (sem o DMD2 do hires).
+// Precisa do ComfyUI-Impact-Pack, do Impact-Subpack e do modelo FD_MODEL.
+// FDD      denoise padrão (a engrenagem muda; mais alto = muda mais o rosto)
+// FD_STEPS máximo de steps no rosto
+// ══════════════════════════════════════════════════════════════════
+const FD_MODEL="bbox/face_yolov8m.pt",FD_STEPS=24;
+let FDD=0.35;try{const v=+localStorage.getItem("fd_den");if(v>=0.1&&v<=0.7)FDD=v;}catch(e){}
+$("fdd").value=FDD;
+$("fdd").onchange=()=>{const v=+$("fdd").value;if(!(v>=0.1&&v<=0.7)){$("fdd").setAttribute("aria-invalid","true");return;}$("fdd").removeAttribute("aria-invalid");FDD=v;try{localStorage.setItem("fd_den",String(v));}catch(e){}};
+async function fdSend(card){const sn=card._snap,im=card._im,st=$("st");if(!sn||!im){st.textContent="Não achei o arquivo desta imagem no ComfyUI.";return;}
+ try{const g=async n=>(await (await fetch(ulBase()+"/object_info/"+n)).json())[n],[F,U]=await Promise.all([g("FaceDetailer"),g("UltralyticsDetectorProvider")]);
+  if(!F||!U){st.textContent="O ComfyUI não tem o FaceDetailer. Instale o Impact Pack e o Impact Subpack e reinicie o ComfyUI.";return;}
+  const m=U.input.required.model_name,L=Array.isArray(m[0])?m[0]:(m[1]&&m[1].options)||[];if(!L.includes(FD_MODEL)){st.textContent="Falta o modelo de rosto "+FD_MODEL+" no ComfyUI (pasta models/ultralytics).";return;}}
+ catch(e){st.textContent="Não consegui falar com o ComfyUI. Confira se ele está aberto.";return;}
+ send({...sn,up:undefined,upd:undefined,hf:undefined,hfd:undefined,fd:{filename:im.filename,subfolder:im.subfolder||"",type:im.type||"output"},fdd:FDD});}
+// Só o que aparece no rosto: sem enquadramento, pose, roupa do corpo e cenário (a luz fica).
+function fdText(text){const B=String(text).split(/\n\s*\n/);if(B.length<4)return text;const tg=x=>x.split(",").map(y=>y.trim()).filter(Boolean),fora=new Set([...cams,...views,...depth]);
+ const who=tg(B[1]).filter(x=>!fora.has(x)&&frameKeep(x,"head","who")),cl=tg(B[2]).filter(x=>frameKeep(x,"head","cl")),lz=tg(B[3]).filter(x=>lights.includes(x));
+ return [B[0],[...who,...cl,"portrait",...lz].join(", ")].join("\n\n");}
+function fdWire(w,snap){const P=snap.pf||PF_DEF,cl=w["70"]?["70",0]:["15",1];
+ w["4"].inputs.text=fdText(snap.text);
+ w["90"]={inputs:{image:upAnn(snap.fd)},class_type:"LoadImage",_meta:{title:"Carregar Imagem"}};
+ w["91"]={inputs:{model_name:FD_MODEL},class_type:"UltralyticsDetectorProvider",_meta:{title:"Detector de rosto"}};
+ w["92"]={inputs:{image:["90",0],model:["15",0],clip:cl,vae:["6",2],positive:["4",0],negative:["17",0],bbox_detector:["91",0],
+  guide_size:768,guide_size_for:true,max_size:1024,seed:snap.s3,steps:Math.min(FD_STEPS,P.steps),cfg:P.cfg,sampler_name:P.sampler,scheduler:P.scheduler,denoise:snap.fdd,
+  feather:5,noise_mask:true,force_inpaint:true,bbox_threshold:0.4,bbox_dilation:10,bbox_crop_factor:2,
+  sam_detection_hint:"center-1",sam_dilation:0,sam_threshold:0.93,sam_bbox_expansion:0,sam_mask_hint_threshold:0.7,sam_mask_hint_use_negative:"False",
+  drop_size:10,wildcard:"",cycle:1,inpaint_model:false,noise_mask_feather:20},class_type:"FaceDetailer",_meta:{title:"Melhorar rosto"}};
+ w["57"].inputs.images=["92",0];Object.keys(w).forEach(k=>{if(!["4","6","15","17","57","70","90","91","92"].includes(k))delete w[k];});}
+
+// ══════════════════════════════════════════════════════════════════
 // PARTE 18 · BACKUP
 // BK_KEYS lista das configurações que vão para o arquivo .json
 // ══════════════════════════════════════════════════════════════════
 // Só as chaves dos dois apps (o navegador divide o mesmo armazenamento entre arquivos locais).
 // Ficam de fora os caches que se refazem sozinhos: listas de LoRAs e modelos, samplers e tempos de geração.
-const BK_KEYS=/^(anim|bold_v2|cfy_url|char_i|chars|ckpt|ckpt_recent|ck_profiles|fav_sel|favs|frame|hf_den|hist|hist_game|neg|qty|seed|sh_fmt|sh_txt|snd_on|tag_model|tag_thr|up_det|uloras|lora_f|sbs|dls|[a-z]+_on)$/;
+const BK_KEYS=/^(anim|bold_v2|cfy_url|char_i|chars|ckpt|ckpt_recent|ck_profiles|fav_sel|favs|frame|hf_den|fd_den|estilo|conj|hist|hist_game|neg|qty|seed|sh_fmt|sh_txt|snd_on|tag_model|tag_thr|up_det|uloras|lora_f|sbs|dls|[a-z]+_on)$/;
 const BK_APP="gerador-prompts";
 $("bkexp").onclick=()=>{
  const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BK_KEYS.test(k))data[k]=localStorage.getItem(k);}}catch(e){$("bkst").textContent="Não consegui ler as configurações deste navegador.";return;}
@@ -1498,7 +1764,7 @@ let CID="";try{CID=sessionStorage.getItem("cid")||"";}catch(e){}
 if(!CID){CID=window.crypto&&crypto.randomUUID?crypto.randomUUID():"c"+Date.now()+Math.random().toString(16).slice(2);try{sessionStorage.setItem("cid",CID);}catch(e){}}
 const PCARD=new Map(),PST=new Map();
 let WS=null,WS_URL="",WS_OK=false,WS_T=0,WS_D=2000,RUN=null,QPOS_P=0;
-const STAGE={"90":"Carregando imagem","3":"Gerando","24":"Hires fix","58":"Tile upscale","19":"Upscale (modelo)","21":"Redimensionando","23":"Codificando","10":"Decodificando","25":"Decodificando","6":"Carregando modelo","15":"Carregando LoRAs","33":"Carregando LoRA","20":"Carregando upscaler","57":"Salvando","65":"Prévia"};
+const STAGE={"91":"Carregando detector de rosto","92":"Melhorando o rosto","90":"Carregando imagem","3":"Gerando","24":"Hires fix","58":"Tile upscale","19":"Upscale (modelo)","21":"Redimensionando","23":"Codificando","10":"Decodificando","25":"Decodificando","6":"Carregando modelo","15":"Carregando LoRAs","33":"Carregando LoRA","20":"Carregando upscaler","57":"Salvando","65":"Prévia"};
 const stName=n=>STAGE[n]||(WF[n]&&WF[n]._meta&&WF[n]._meta.title)||"Processando";
 function pgMake(card,label){if(card.querySelector(".pgw"))return;const w=document.createElement("div");w.className="pgw";w.setAttribute("aria-hidden","true");w.innerHTML='<div class="pgl"><span></span><b></b></div><div class="pgb ind"><i></i></div>';card.appendChild(w);pgSet(card,label,null);}
 function pgSet(card,label,frac){const w=card.querySelector(".pgw");if(!w)return;w.querySelector(".pgl span").textContent=label;w.querySelector(".pgl b").textContent=frac==null?"":Math.round(frac*100)+"%";const b=w.querySelector(".pgb");b.classList.toggle("ind",frac==null);b.firstChild.style.width=frac==null?"":frac*100+"%";}
@@ -1555,7 +1821,7 @@ function mkCard(snap){
  const card=document.createElement("div");card.className="card";card._snap=snap;card.style.aspectRatio=pfDims(snap).join("/");
  const sk=document.createElement("div");sk.className="sk";sk.setAttribute("aria-hidden","true");
  const xb=document.createElement("button");xb.className="x";xb.innerHTML='<iconify-icon icon="lucide:x" width="16" height="16"></iconify-icon>';xb.setAttribute("aria-label","Remover imagem");
- xb.onclick=()=>{const pid=card.dataset.pid,busy=card.querySelector(".sk");const aft=animRemove(card);card.remove();pgDrop(card);pendDel(card._pend);if(aft)aft();if(card._id){HIST=HIST.filter(h=>h.id!==card._id);saveH();}if(busy&&pid)cancelJob(pid);};
+ xb.onclick=()=>{const pid=card.dataset.pid,busy=card.querySelector(".sk");const aft=animRemove(card);card.remove();pgDrop(card);pendDel(card._pend);rmvAdd([card._pend,card._pid,(HIST.find(h=>h.id===card._id)||{}).pid,card._im&&card._im.filename]);if(aft)aft();if(card._id){HIST=HIST.filter(h=>h.id!==card._id);saveH();}if(busy&&pid)cancelJob(pid);};
  card.append(sk,xb);return card;
 }
 function showImg(card,im){
@@ -1568,17 +1834,45 @@ function showImg(card,im){
  g.src=u;
 }
 HIST.forEach((h,i)=>{const c=mkCard(h.snap);c._id=h.id;c._d=Math.min(i,12)*50;$("res").appendChild(c);showImg(c,h.im);});
-$("clr").onclick=()=>{if(!confirm("Remover todas as imagens da tela?"))return;$("res").innerHTML="";HIST=[];saveH();pendSave([]);};
+$("clr").onclick=()=>{if(!confirm("Remover todas as imagens da tela?"))return;rmvAdd(["@"+Date.now()]);$("res").innerHTML="";HIST=[];saveH();pendSave([]);};
 // Pedidos enviados e ainda não prontos (chave "pend"). Se você sair da página, recarregar
 // ou fechar o navegador, eles voltam para a tela na próxima vez que o gerador abrir.
 let LEAVING=false;addEventListener("pagehide",()=>{LEAVING=true;});addEventListener("pageshow",()=>{LEAVING=false;});addEventListener("beforeunload",()=>{LEAVING=true;setTimeout(()=>{LEAVING=false;},3000);});
 function newPid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join("-");}
 function pendGet(){try{const a=JSON.parse(localStorage.getItem("pend")||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
-function pendSave(a){try{localStorage.setItem("pend",JSON.stringify(a.slice(-100)));}catch(e){}}
+function pendSave(a){try{localStorage.setItem("pend",JSON.stringify(a.slice(-100)));}catch(e){saveWarn(e);}}
 function pendAdd(pid,snap,base){const a=pendGet();if(!a.some(x=>x.pid===pid)){a.push({pid,snap,base,t:Date.now()});pendSave(a);}}
 function pendDel(pid){if(pid)pendSave(pendGet().filter(x=>x.pid!==pid));}
 // Outra aba pode ter guardado imagens: parte sempre do histórico salvo.
-function histSync(){try{const a=JSON.parse(localStorage.getItem("hist")||"null");if(Array.isArray(a))HIST=a;}catch(e){}}
+function histSync(){if(SAVE_OK)try{const a=JSON.parse(localStorage.getItem("hist")||"null");if(Array.isArray(a))HIST=a;}catch(e){}}
+// Imagens que você tirou da tela (para a recuperação não trazer de volta). "@hora" = Limpar a tela.
+let RMV=[];try{RMV=JSON.parse(localStorage.getItem("rmv")||"[]");if(!Array.isArray(RMV))RMV=[];}catch(e){RMV=[];}
+function rmvAdd(a){RMV=[...RMV,...a.filter(Boolean)].slice(-400);try{localStorage.setItem("rmv",JSON.stringify(RMV));}catch(e){saveWarn(e);}}
+// Refaz a ficha de uma imagem a partir do workflow (pedidos de antes da ficha viajar junto).
+function snapFromWF(w){try{const K=w["3"].inputs,D=[w["1"].inputs.width,w["1"].inputs.height],o=D[0]>D[1]?"l":"p",src=String(w["57"].inputs.images[0]),I=w["15"].inputs;
+ return {text:w["4"].inputs.text,neg:w["17"].inputs.text,steps:K.steps,s3:K.seed,s24:w["24"].inputs.seed,s58:w["58"].inputs.seed,o,sp:src==="10"?"ultra":src==="25"||src==="58"&&String(w["58"].inputs.image[0])==="10"?"fast":"",ck:w[CK_NODE].inputs.ckpt_name,
+  ul:Object.keys(I).filter(k=>/^lora_\d+$/.test(k)&&I[k]&&I[k].on).map(k=>({f:I[k].lora,s:I[k].strength,tags:[]})),
+  pf:{...PF_DEF,steps:K.steps,cfg:K.cfg,sampler:K.sampler_name,scheduler:K.scheduler,clip:w["70"]?-w["70"].inputs.stop_at_clip_layer:1,[o]:D,hd:w["24"].inputs.denoise,q:undefined,neg:undefined}};}catch(e){return null;}}
+// A ficha de um pedido do gerador; null se for do jogo, do tagger ou da tela do próprio ComfyUI.
+function jobSnap(P){const x=(P&&P[3])||{},w=(P&&P[2])||{};if(x.gerador&&x.gerador.snap)return x.gerador.snap;
+ if(!x.client_id||x.extra_pnginfo||!w["57"]||!/Illustrious/.test(w["57"].inputs.filename_prefix||""))return null;return snapFromWF(w);}
+// Pergunta ao ComfyUI o que ele fez ou está fazendo e traz de volta o que não está na tela.
+// Não depende do navegador: vale mesmo com o armazenamento cheio, enquanto o ComfyUI não for reiniciado.
+async function recupera(){const base=$("url").value.replace(/\/$/,"");let h,q;
+ try{[h,q]=await Promise.all([fetch(base+"/history?max_items=80").then(r=>r.json()),fetch(base+"/queue").then(r=>r.json())]);}catch(e){return;}
+ const naTela=(pid,f)=>[...document.querySelectorAll("#res .card")].some(c=>c._pend===pid||c._pid===pid||f&&c._im&&c._im.filename===f);
+ const limpo=Math.max(0,...RMV.filter(x=>String(x)[0]==="@").map(x=>+x.slice(1))),fora=new Set(RMV),velho=HIST.length>=60?Math.min(...HIST.map(x=>+x.id||0)):0;let n=0;
+ histSync();
+ const novas=[];Object.entries(h||{}).forEach(([pid,e])=>{const ms=(e.status&&e.status.messages)||[],fim=ms.find(x=>x[0]==="execution_success"),t=(fim&&fim[1].timestamp)||(e.prompt&&e.prompt[3]&&e.prompt[3].create_time)||0,ini=(e.prompt&&e.prompt[3]&&e.prompt[3].create_time)||t;
+  if(e.status&&e.status.status_str==="error")return;const im=(((e.outputs||{})["57"]||{}).images||[])[0];if(!im||im.type!=="output")return;
+  if(fora.has(pid)||fora.has(im.filename)||ini<limpo||t<velho||naTela(pid,im.filename)||HIST.some(x=>x.pid===pid||x.im&&x.im.filename===im.filename))return;
+  const snap=jobSnap(e.prompt);if(snap)novas.push({id:t+Math.random(),pid,snap,im:{filename:im.filename,subfolder:im.subfolder||"",type:im.type}});});
+ if(novas.length){HIST=[...HIST,...novas].sort((a,b)=>b.id-a.id);saveH();novas.forEach(x=>pendDel(x.pid));const cabe=novas.filter(x=>HIST.includes(x));
+  cabe.sort((a,b)=>a.id-b.id).forEach(x=>{const c=mkCard(x.snap);c._id=x.id;c._pid=x.pid;const prox=[...document.querySelectorAll("#res .card")].find(k=>k._id&&k._id<x.id);if(prox)$("res").insertBefore(c,prox);else $("res").appendChild(c);showImg(c,x.im);});n=cabe.length;}
+ const fila=[...((q&&q.queue_running)||[]),...((q&&q.queue_pending)||[]).sort((a,b)=>a[0]-b[0])];
+ fila.forEach(P=>{const pid=P[1],snap=jobSnap(P);if(!snap||fora.has(pid)||naTela(pid)||HIST.some(x=>x.pid===pid))return;
+  pendAdd(pid,snap,base);const c=mkCard(snap);c._res=true;c._pend=pid;c.dataset.pid=pid;$("res").prepend(c);pgMake(c,"Retomando...");pgReg(c,pid);poll(pid,base,c);n++;});
+ if(n){wsOpen();if(!document.querySelector("#res .sk"))$("st").textContent=n+(n>1?" imagens recuperadas":" imagem recuperada")+" do ComfyUI.";}}
 function pendResume(){const L=pendGet().filter(x=>x&&x.pid&&x.snap&&Date.now()-x.t<3*864e5&&!HIST.some(h=>h.pid===x.pid));pendSave(L);if(!L.length)return;
  L.forEach(x=>{const c=mkCard(x.snap);c._res=true;c._pend=x.pid;c.dataset.pid=x.pid;$("res").prepend(c);pgMake(c,"Retomando...");pgReg(c,x.pid);poll(x.pid,x.base,c);});wsOpen();}
 async function poll(id,base,card){
@@ -1702,7 +1996,158 @@ glLoad().then(()=>glMigrate()).catch(()=>{});
 // E busca as tags adicionadas pelo Garimpo (PARTE 4).
 txSync();
 // Retoma as imagens que estavam sendo geradas quando a página foi fechada (PARTE 20).
-pendResume();
+try{pendResume();}catch(e){setTimeout(()=>appErro(e),0);}
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 14B · RECEITAS
+// Uma receita é um estilo inteiro: modelo, LoRAs (força e tags), configurações,
+// prompt de qualidade, negativo, estilo (2D/3D/realista) e os denoises.
+// Ficam em output/gerador/receitas.json no ComfyUI, com cópia no navegador.
+//   REC     as receitas        RC_W  a que está em uso (cópia que você pode mexer)
+//   REC_OPS mudanças ainda não gravadas no ComfyUI (ex.: ele estava fechado)
+// O perfil de cada modelo não é alterado enquanto uma receita está em uso.
+// ══════════════════════════════════════════════════════════════════
+const RC_PF=["steps","cfg","sampler","scheduler","clip","p","l","s","hd","q","neg"];
+const rcGet=(k,d)=>{try{const x=JSON.parse(localStorage.getItem(k)||"null");return x==null?d:x;}catch(e){return d;}};
+function rcPut(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){saveWarn(e);}}
+let REC=rcGet("receitas",[]),REC_OPS=rcGet("rec_ops",[]),RC_Q=Promise.resolve();if(!Array.isArray(REC))REC=[];if(!Array.isArray(REC_OPS))REC_OPS=[];
+const rcPf=P=>{const o={};RC_PF.forEach(k=>o[k]=pfCopy(P[k]==null?PF_DEF[k]:P[k]));return o;};
+const rcUl=L=>(L||[]).map(u=>({f:u.f,s:+u.s,tags:(u.tags||[]).map(x=>({t:x.t,p:x.p||"st"}))}));
+const rcNum=(v,a,b,d)=>+v>=a&&+v<=b?+v:d;
+// O que está na tela agora, no formato de receita.
+const rcNow=()=>({ck:CK,ul:rcUl(UL.filter(u=>u.on)),pf:rcPf(pf()),est:EST,sc:$("semcor").checked,hfd:HFD,fdd:FDD});
+const rcSig=r=>JSON.stringify([r.ck,[...r.ul].sort((a,b)=>a.f<b.f?-1:1),RC_PF.map(k=>r.pf[k]),r.est,!!r.sc,r.hfd,r.fdd]);
+const rcCur=()=>RC_W?REC.find(r=>r.id===RC_W.id)||null:null;
+const rcDirty=()=>{const r=rcCur();return !!r&&rcSig(r)!==rcSig(rcNow());};
+const rcMiss=r=>[...(CK_LIST&&!CK_LIST.includes(r.ck)?[r.ck]:[]),...(UL_LIST?r.ul.filter(u=>!UL_LIST.includes(u.f)).map(u=>u.f):[])];
+const rcSay=t=>{$("rcst").textContent=t;};
+
+// Gravação: aplica as mudanças sobre a lista do ComfyUI, para não apagar o que outra aba salvou.
+const rcDo=(L,o)=>o.k==="del"?L.filter(x=>x.id!==o.id):L.some(x=>x.id===o.r.id)?L.map(x=>x.id===o.r.id?o.r:x):[...L,o.r];
+function rcOp(o){REC=rcDo(REC,o);REC_OPS.push(o);rcPut("receitas",REC);rcPut("rec_ops",REC_OPS);rcRender();return rcSync();}
+function rcSync(){return RC_Q=RC_Q.then(async()=>{const ops=REC_OPS.slice();
+ try{const r=await fetch(glView("receitas.json","gerador")+"&t="+Date.now(),{cache:"no-store"});let L=[];
+  if(r.ok){const j=await r.json();if(!j||!Array.isArray(j.receitas))throw new Error("formato");L=j.receitas;}else if(r.status!==404)throw new Error("http "+r.status);
+  ops.forEach(o=>L=rcDo(L,o));
+  if(ops.length){await glPut(new Blob([JSON.stringify({app:BK_APP,v:1,receitas:L},null,1)],{type:"application/json"}),"receitas.json","gerador",true);REC_OPS=REC_OPS.slice(ops.length);rcPut("rec_ops",REC_OPS.length?REC_OPS:null);}
+  REC_OPS.forEach(o=>L=rcDo(L,o));REC=L;rcPut("receitas",REC);rcRender();return true;}
+ catch(e){if(ops.length)rcSay("Salva no navegador. Vai para a pasta do ComfyUI quando ele abrir.");return false;}});}
+
+// Usar, desfazer e sair.
+function rcSet(r){UL.forEach(u=>u.on=false);
+ r.ul.forEach(x=>{let u=UL.find(y=>y.f===x.f);if(!u){u={f:x.f,on:true,s:x.s,tags:[],sug:null};UL.push(u);}u.on=true;u.s=x.s;u.tags=pfCopy(x.tags||[]);});ulSave();
+ HFD=rcNum(r.hfd,.05,.8,HFD);FDD=rcNum(r.fdd,.1,.7,FDD);EST=[0,1,2,3].includes(r.est)?r.est:0;$("semcor").checked=!!r.sc;try{localStorage.setItem("semcor_on",r.sc?"1":"0");}catch(e){}$("hfd").value=HFD;$("fdd").value=FDD;
+ try{localStorage.setItem("hf_den",String(HFD));localStorage.setItem("fd_den",String(FDD));localStorage.setItem("estilo",String(EST));}catch(e){}
+ estRender();ulRender();ckSet(r.ck);}
+function rcUse(r){if(rcDirty()&&!confirm("A receita \""+rcCur().name+"\" tem mudanças que não foram salvas. Trocar mesmo assim?"))return;
+ // Guarda como estava antes da primeira receita, para o "Sair" devolver.
+ if(!RC_W)rcPut("rec_prev",{...rcNow(),ulf:UL.map(u=>({f:u.f,on:!!u.on,s:u.s,tags:pfCopy(u.tags||[])}))});
+ RC_W={id:r.id,ck:r.ck,pf:rcPf(r.pf)};rcPut("rec_work",RC_W);rcSet(r);rcRender();const m=rcMiss(r);rcSay("Receita em uso: "+r.name+(m.length?". Falta no ComfyUI: "+m.map(ulName).join(", ")+".":".")+($("txt").value?" Aperte GENERATE para o próximo prompt.":""));fxLists(false).then(ok=>{if(ok){fxApply();rcRender();}});}
+function rcExit(){if(rcDirty()&&!confirm("Sair sem salvar as mudanças desta receita?"))return;const P=rcGet("rec_prev",null);RC_W=null;rcPut("rec_work",null);rcPut("rec_prev",null);
+ if(P){rcSet({...P,ul:[]});(P.ulf||[]).forEach(x=>{const u=UL.find(y=>y.f===x.f);if(u){u.on=x.on;u.s=x.s;u.tags=x.tags;}});
+  // LoRA que só entrou por causa de uma receita sai da lista (continua guardado na receita).
+  UL=UL.filter(u=>u.on||(P.ulf||[]).some(x=>x.f===u.f));ulSave();ulRender();}
+ pfRender();rcRender();rcSay("Receita desligada. Voltou como estava antes.");}
+
+// Capa: recorte 3:4 da imagem, pequeno para caber na lista.
+function rcThumb(u){return new Promise(res=>{const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{try{const W=180,H=240,k=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,c=document.createElement("canvas");c.width=W;c.height=H;c.getContext("2d").drawImage(im,(W-w)/2,Math.min(0,(H-h)*.2),w,h);res(c.toDataURL("image/webp",.8));}catch(e){res("");}};im.onerror=()=>res("");im.src=u;});}
+const rcNovoNome=()=>{const n=prompt("Nome da receita","Receita "+(REC.length+1));return n===null?null:n.trim().slice(0,60)||"Sem nome";};
+// Receita a partir de uma imagem: usa a ficha dela, não o que está na tela.
+function rcFromSnap(sn){const ck=sn.ck||CK_DEF,base=pfBase(ck),B=String(sn.text||"").split(/\n\s*\n/);
+ let est=[0,1,2,3].includes(sn.est)?sn.est:0;if(!est)ESTILOS.forEach((E,i)=>{if(i&&String(sn.text).startsWith(estBloco(E.pos)))est=i;});
+ const lim=(t,l)=>est?estTira(t,l):t,E=ESTILOS[est],q=estLimpa(B[0]||"").replace(/^general,\s*/,""),neg=estLimpa(String(sn.neg||""));
+ // Se só o slider mexeu no texto, guarda o original completo (com as tags que ele tirou).
+ const cands=[base,pfDefault(ck)],eq=(a,b)=>a.replace(/\s+/g," ").trim()===b.replace(/\s+/g," ").trim();
+ const cq=cands.find(c=>eq(lim(c.q,[...E.tira,...E.pos]),q)),cn=cands.find(c=>{const n=lim(c.neg,[...E.solta,...E.neg]);return eq(sn.sc?estTira(n,SC_NEG):n,neg);});
+ const P=rcPf({...(sn.pf||PF_DEF),q:cq?cq.q:B.length>=3?q:base.q,neg:cn?cn.neg:neg||base.neg});if(!sn.pf&&sn.steps)P.steps=sn.steps;
+ const ul=rcUl((sn.ul||[]).filter(u=>!u.el));if(sn.lora&&!ul.some(u=>u.f===sn.lora)){if(sn.sb!==false)ul.push({f:"Smooth_Booster_v5.safetensors",s:sn.sbs!=null?sn.sbs:.5,tags:[]});ul.push({f:sn.lora,s:1,tags:[]});}
+ return {ck,ul,pf:P,est,sc:!!sn.sc,hfd:rcNum(sn.hfd,.05,.8,HFD),fdd:rcNum(sn.fdd,.1,.7,FDD)};}
+async function rcFromCard(card,btn){const sn=card._snap;if(!sn)return;const name=rcNovoNome();if(name===null)return;if(btn)btn.disabled=true;
+ const r={id:"r"+Date.now(),name,t:Date.now(),th:await rcThumb(card._u),...rcFromSnap(sn)};await rcOp({k:"put",r});if(btn){btn.disabled=false;btn.innerHTML=ic("check",16)+"Receita salva";}if(!REC_OPS.length)rcSay("Receita salva: "+name+".");}
+$("rcnew").onclick=async()=>{const name=rcNovoNome();if(name===null)return;const c=[...document.querySelectorAll("#res .card")].find(x=>x._u&&x._snap&&rcSig(rcFromSnap(x._snap))===rcSig(rcNow()));
+ const r={id:"r"+Date.now(),name,t:Date.now(),th:c?await rcThumb(c._u):"",...rcNow()};if(!RC_W)rcPut("rec_prev",{...rcNow(),ulf:UL.map(u=>({f:u.f,on:!!u.on,s:u.s,tags:pfCopy(u.tags||[])}))});
+ RC_W={id:r.id,ck:r.ck,pf:rcPf(r.pf)};rcPut("rec_work",RC_W);await rcOp({k:"put",r});pfRender();if(!REC_OPS.length)rcSay("Receita salva e em uso: "+name+".");};
+$("rcup").onclick=async()=>{const r=rcCur();if(!r)return;const n={...r,...rcNow()};RC_W={id:r.id,ck:n.ck,pf:rcPf(n.pf)};rcPut("rec_work",RC_W);await rcOp({k:"put",r:n});pfRender();if(!REC_OPS.length)rcSay("Receita atualizada: "+r.name+".");};
+$("rcun").onclick=()=>{const r=rcCur();if(!r)return;RC_W={id:r.id,ck:r.ck,pf:rcPf(r.pf)};rcPut("rec_work",RC_W);rcSet(r);rcRender();rcSay("Mudanças desfeitas.");};
+$("rcex").onclick=rcExit;
+
+function rcBar(){const r=rcCur(),d=rcDirty();$("rca").hidden=!r;if(!r)return;const t=r.name+(d?" · modificada":" · em uso");if($("rcan").textContent!==t)$("rcan").textContent=t;$("rcup").hidden=$("rcun").hidden=!d;}
+function rcRender(){const L=$("rcl");L.innerHTML="";$("rc0").hidden=!!REC.length;
+ // A receita em uso foi apagada em outra aba: volta ao normal.
+ if(RC_W&&!rcCur()){RC_W=null;rcPut("rec_work",null);rcPut("rec_prev",null);pfRender();}
+ [...REC].sort((a,b)=>b.t-a.t).forEach(r=>{const d=document.createElement("div"),m=rcMiss(r);d.className="rc"+(m.length?" miss":"");
+  const b=document.createElement("button");b.type="button";b.className="rcb";b.setAttribute("aria-pressed",String(!!RC_W&&RC_W.id===r.id));
+  b.title=r.name+"\n"+ulName(r.ck)+"\n"+(r.ul.length?r.ul.map(u=>ulName(u.f)+" "+u.s).join("\n"):"Sem LoRA")+"\nCFG "+r.pf.cfg+" · "+r.pf.steps+" steps · "+r.pf.sampler+(m.length?"\nFalta: "+m.map(ulName).join(", "):"");
+  let im;if(/^data:image\//.test(r.th||"")){im=document.createElement("img");im.alt="";im.src=r.th;}else{im=document.createElement("span");im.className="ph";im.innerHTML=ic("book-marked",26);}
+  const n=document.createElement("span");n.className="nm";n.textContent=(m.length?"⚠ ":"")+r.name;b.append(im,n);b.onclick=()=>{if(RC_W&&RC_W.id===r.id&&!rcDirty())return;rcUse(r);};
+  const k=document.createElement("div");k.className="rcm";const mk=(i,t,f)=>{const x=document.createElement("button");x.type="button";x.innerHTML=ic(i,14);x.title=t;x.setAttribute("aria-label",t+" "+r.name);x.onclick=f;k.appendChild(x);};
+  mk("pencil","Renomear",()=>{const v=prompt("Novo nome",r.name);if(v===null)return;rcOp({k:"put",r:{...r,name:v.trim().slice(0,60)||r.name}});});
+  mk("trash-2","Apagar",()=>{if(!confirm("Apagar a receita \""+r.name+"\"? As imagens feitas com ela continuam."))return;const uso=RC_W&&RC_W.id===r.id;if(uso){RC_W=null;rcPut("rec_work",null);rcPut("rec_prev",null);}rcOp({k:"del",id:r.id});if(uso)pfRender();rcSay("Receita apagada.");});
+  d.append(b,k);L.appendChild(d);});rcBar();}
+setInterval(()=>{if(RC_W&&!document.hidden)rcBar();},700);
+window.addEventListener("storage",e=>{if(e.key==="receitas"){REC=rcGet("receitas",[]);rcRender();}});
+try{rcRender();rcSync();}catch(e){setTimeout(()=>appErro(e),0);}
+
+// ══════════════════════════════════════════════════════════════════
+// PARTE 14C · PERSONA (no código ainda se chama elenco/EL)
+// Personagens com LoRA e tags próprias, em output/gerador/elenco.json no ComfyUI.
+//   n nome   g girl/boy   f LoRA   s força   a ativação   t aparência   r roupa
+//   m menor de idade: modo ousado e conjuntos sempre desligados   th capa
+// O LoRA só entra nas imagens do personagem; a sua lista de LoRAs não muda.
+// ══════════════════════════════════════════════════════════════════
+// Erro inesperado: aparece na barra de status em vez de travar o resto do app.
+function appErro(e){try{console.error(e);$("st").textContent="Erro no app: "+(e&&e.message||e)+". Me mande esta mensagem.";}catch(x){}}
+addEventListener("error",e=>appErro(e.error||e.message));addEventListener("unhandledrejection",e=>appErro(e.reason));
+const RX_MENOR=/\b(loli|lolicon|shota|shotacon|child|children|kid|toddler|baby|underage|aged down|young girl|young boy|elementary school|middle school|kindergarten)\b/i;
+const elMenor=e=>!!e.m||RX_MENOR.test([e.n,e.a,e.t,e.r].join(", "));
+const elTags=t=>[...new Set(String(t||"").split(/[,\n]/).map(x=>x.trim()).filter(Boolean))];
+// Mesma gravação das receitas: anota a mudança, aplica sobre a lista do ComfyUI e tenta de novo depois se ele estiver fechado.
+const EL_S={L:rcGet("elenco",[]),O:rcGet("el_ops",[]),Q:Promise.resolve(),
+ op(o){this.L=rcDo(this.L,o);this.O.push(o);rcPut("elenco",this.L);rcPut("el_ops",this.O);elRender();return this.sync();},
+ sync(){return this.Q=this.Q.then(async()=>{const ops=this.O.slice();
+  try{const r=await fetch(glView("elenco.json","gerador")+"&t="+Date.now(),{cache:"no-store"});let L=[];if(r.ok){const j=await r.json();if(!j||!Array.isArray(j.elenco))throw new Error("formato");L=j.elenco;}else if(r.status!==404)throw new Error("http "+r.status);
+   ops.forEach(o=>L=rcDo(L,o));if(ops.length){await glPut(new Blob([JSON.stringify({app:BK_APP,v:1,elenco:L},null,1)],{type:"application/json"}),"elenco.json","gerador",true);this.O=this.O.slice(ops.length);rcPut("el_ops",this.O.length?this.O:null);}
+   this.O.forEach(o=>L=rcDo(L,o));this.L=L;rcPut("elenco",L);elRender();}
+  catch(e){if(ops.length)$("elst").textContent="Salvo no navegador. Vai para a pasta do ComfyUI quando ele abrir.";}});}};
+if(!Array.isArray(EL_S.L))EL_S.L=[];if(!Array.isArray(EL_S.O))EL_S.O=[];
+let EL_ID=rcGet("el_sel",""),EL_ED=null;
+// O arquivo pode ter personagens gravados em outro formato (lora, gat, tags, roupas, menor) e
+// registros apagados ({id, del}). Aqui tudo vira o formato do app; ao salvar, os dois são gravados.
+const elNorm=e=>({...e,n:String(e.n||e.nome||""),g:e.g==="boy"?"boy":"girl",f:e.f!=null?e.f:e.lora||"",s:+(e.s!=null?e.s:.8),a:e.a!=null?e.a:[].concat(e.gat||[]).join(", "),t:e.t!=null?e.t:[].concat(e.tags||[]).join(", "),r:e.r!=null?e.r:[].concat(((e.roupas||[])[0]||{}).tags||[]).join(", "),m:e.m!=null?!!e.m:!!e.menor});
+const elList=()=>(EL_S.L||[]).filter(e=>e&&!e.del&&(e.n||e.nome)).map(elNorm);
+function elCur(){return elList().find(e=>e.id===EL_ID)||null;}
+function elSel(id){EL_ID=id;rcPut("el_sel",id||null);elRender();const e=elCur();$("elst").textContent=e?"Persona "+e.n+" em uso."+(e.f&&UL_LIST&&!UL_LIST.includes(e.f)?" O LoRA não está no ComfyUI.":"")+(elMenor(e)?" Modo ousado desligado para este personagem.":"")+" Aperte GENERATE.":"Nenhuma persona: volta ao sorteio.";}
+function elRender(){const L=$("ell"),c=elCur();L.innerHTML="";$("el0").hidden=!!elList().length;$("elb").hidden=!c;$("elb").textContent=c?c.n:"";
+ elList().sort((a,b)=>a.n.localeCompare(b.n)).forEach(e=>{const d=document.createElement("div"),falta=!!(e.f&&UL_LIST&&!UL_LIST.includes(e.f));d.className="rc"+(falta?" miss":"");
+  const b=document.createElement("button");b.type="button";b.className="rcb";b.setAttribute("aria-pressed",String(e.id===EL_ID));b.title=e.n+(e.f?"\n"+ulName(e.f)+" "+e.s+(falta?" (não está no ComfyUI)":""):"\nSem LoRA")+"\nClique de novo para tirar";
+  let im;if(/^data:image\//.test(e.th||"")){im=document.createElement("img");im.alt="";im.src=e.th;}else{im=document.createElement("span");im.className="ph";im.innerHTML=ic("user-round",28);}
+  const n=document.createElement("span");n.className="nm";n.textContent=(falta?"⚠ ":"")+e.n;b.append(im,n);b.onclick=()=>elSel(e.id===EL_ID?"":e.id);
+  const k=document.createElement("div");k.className="rcm";const mk=(i,t,f)=>{const x=document.createElement("button");x.type="button";x.innerHTML=ic(i,14);x.title=t;x.setAttribute("aria-label",t+" "+e.n);x.onclick=f;k.appendChild(x);};
+  mk("pencil","Editar",()=>elForm(e));mk("trash-2","Apagar",()=>{if(!confirm("Apagar a persona "+e.n+"?"))return;if(EL_ID===e.id){EL_ID="";rcPut("el_sel",null);}EL_S.op({k:"del",id:e.id});$("elst").textContent="Persona apagada.";});
+  d.append(b,k);L.appendChild(d);});}
+// Formulário
+function elForm(e){EL_ED=e||null;$("elf").hidden=false;$("eln").value=e?e.n:"";$("elg").value=e?e.g:"girl";$("ello").value=e?e.f||"":"";$("elfo").value=e?e.s:.8;$("elfoo").textContent=(+$("elfo").value).toFixed(2);$("ela").value=e?e.a:"";$("elt").value=e?e.t:"";$("elr").value=e?e.r:"";$("elm").checked=!!(e&&e.m);$("elh").textContent="";$("els").innerHTML="";["eln","ello"].forEach(i=>$(i).removeAttribute("aria-invalid"));
+ const fill=()=>{$("ellist").innerHTML="";(UL_LIST||[]).forEach(f=>{const o=document.createElement("option");o.value=f;$("ellist").appendChild(o);});};fill();ulFetchList().then(()=>{fill();elRender();}).catch(()=>{});$("eln").focus();$("elf").scrollIntoView({block:"nearest"});if(e&&e.f)elSug(e.f);}
+const elClose=()=>{$("elf").hidden=true;EL_ED=null;$("elnew").focus();};
+// Lê o arquivo do LoRA e mostra as tags mais usadas nele; clicar coloca no campo certo.
+async function elSug(f){const box=$("els");box.innerHTML="";if(!f||!(UL_LIST||[]).includes(f))return;$("elh").textContent="Lendo as tags do arquivo...";let m=null;try{const r=await fetch(ulBase()+"/view_metadata/loras?filename="+encodeURIComponent(f));if(r.ok)m=await r.json();}catch(e){}
+ if($("ello").value!==f)return;const c={};try{const t=m&&(typeof m.ss_tag_frequency==="string"?JSON.parse(m.ss_tag_frequency):m.ss_tag_frequency);Object.values(t||{}).forEach(d=>Object.entries(d).forEach(([k,v])=>{k=k.trim();if(k)c[k]=(c[k]||0)+(+v||0);}));}catch(e){}
+ const gat=[];["modelspec.trigger_phrase","ss_trigger_words","trigger_words"].forEach(k=>{if(m&&m[k])gat.push(...elTags(m[k]));});
+ const L=[...new Set([...gat,...Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0])])].filter(t=>t.length<60&&(gat.includes(t)||!UL_GEN.has(ulNorm(t)))).slice(0,24);
+ $("elh").textContent=L.length?"Tags do arquivo: clique para colocar.":"O arquivo não traz tags. Cole as palavras de ativação da página do LoRA.";
+ L.forEach(t=>{const k=ulClass(t),id=gat.includes(t)||k==="st"?"ela":k==="cl"?"elr":"elt",b=document.createElement("button");b.type="button";b.className="sgb";b.textContent=t;b.title="Vai para "+{ela:"Tags de ativação",elt:"Aparência",elr:"Roupa"}[id];b.onclick=()=>{const v=gat.includes(t)?t:ulEsc(t.replace(/_/g," ")),a=elTags($(id).value);if(!a.some(x=>ulNorm(x)===ulNorm(v)))a.push(v);$(id).value=a.join(", ");b.remove();};box.appendChild(b);});}
+$("elnew").onclick=()=>elForm(null);$("elno").onclick=elClose;$("ello").onchange=()=>elSug($("ello").value.trim());
+$("elfo").oninput=()=>{$("elfoo").textContent=(+$("elfo").value).toFixed(2);};
+$("elf").onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();elClose();}};
+$("elf").onsubmit=async ev=>{ev.preventDefault();try{const n=$("eln").value.trim(),f=$("ello").value.trim(),bad=(i,t)=>{$(i).setAttribute("aria-invalid","true");$("elh").textContent=t;$(i).focus();};["eln","ello"].forEach(i=>$(i).removeAttribute("aria-invalid"));
+ if(!n)return bad("eln","Dê um nome ao personagem.");if(f&&UL_LIST&&!UL_LIST.includes(f)&&!(EL_ED&&EL_ED.f===f))return bad("ello","Esse LoRA não está no ComfyUI. Escolha um da lista ou deixe vazio.");
+ const lim=id=>elTags($(id).value).join(", ");if(!f&&!lim("ela")&&!lim("elt"))return bad("ela","Coloque um LoRA ou pelo menos uma tag.");
+ const e0={...(EL_ED||{id:"e"+Date.now(),t0:Date.now(),th:""}),n,g:$("elg").value,f,s:+$("elfo").value,a:lim("ela"),t:lim("elt"),r:lim("elr"),m:$("elm").checked},novo=!EL_ED;
+ const ro=Array.isArray(e0.roupas)?e0.roupas:[],e={...e0,lora:e0.f,gat:e0.a,tags:elTags(e0.t),menor:e0.m,roupas:e0.r?[{...(ro[0]||{n:"Roupa"}),tags:elTags(e0.r)},...ro.slice(1)]:ro.slice(1)};elClose();const q=EL_S.op({k:"put",r:e});if(novo||EL_ID===e.id)elSel(e.id);await q;}catch(x){appErro(x);$("elh").textContent="Não salvou: "+(x&&x.message||x);}};
+$("elrp_on").addEventListener("change",()=>{try{localStorage.setItem("elrp_on",$("elrp_on").checked?"1":"0");}catch(e){}});try{const v=localStorage.getItem("elrp_on");if(v!==null)$("elrp_on").checked=v==="1";}catch(e){}
+window.addEventListener("storage",e=>{if(e.key==="elenco"){EL_S.L=rcGet("elenco",[]);elRender();}});
+try{elRender();EL_S.sync();}catch(e){appErro(e);}
+try{recupera();}catch(e){appErro(e);}
 </script>
 </body>
 </html>

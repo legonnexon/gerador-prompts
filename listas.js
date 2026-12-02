@@ -49,7 +49,7 @@ const T=[
 {n:"Gótico",ban:["sunglasses","tinted eyewear","blue-tinted eyewear"],o:["gothic style","black lace dress","detached sleeves","choker","fingerless gloves","spiked bracelet","platform boots","chain"],s:["abandoned gothic church","cracked stone floor","black candles","moonlight through windows","floating dust particles","dark atmosphere","dramatic shadows"]},
 {n:"Campo de flores",o:["sundress","straw hat","ribbon","sandals","small earrings","bare shoulders","collarbone","wristwatch"],s:["blooming flower field","white flowers","tall grass","bright blue sky","fluffy clouds","golden sunlight","floating petals","serene atmosphere"]},
 {n:"Estilo japonês",o:["kimono","obi","hakama","ornate sash","wooden sandals","hair ornament","katana","ceremonial accessories"],s:["ancient japanese village","torii gate","cherry blossom trees","falling petals","paper lanterns","evening sky","light mist","warm lighting"]},
-{n:"Uniforme escolar",ban:["=bra","nudity","nipples","panties","panty shot","underwear","sports bra","red bra","covering breasts","breast hold","skindentation","bikini","revealing clothes","taut dress","microskirt","spread legs","licking lips","handcuffs","sideboob","underbust","cleavage","babydoll","chemise","nightgown","see-through","garter","huge breasts","bent over"],k:["school uniform"],kb:["school uniform"],o:["sailor collar","pleated skirt","neck ribbon","knee socks","loafers","school bag", "blazer", "cardigan", "sweater vest", "plaid skirt", "necktie", "collared shirt", "black thighhighs", "white socks", "hairclip"],s:["classroom","sunset through window","wooden desks","chalkboard","falling petals","nostalgic atmosphere", "hallway", "rooftop", "locker", "window", "curtains", "chair", "desk", "cherry blossoms", "afternoon", "school"]},
+{n:"Escola",ban:["=bra","nudity","nipples","panties","panty shot","underwear","sports bra","red bra","covering breasts","breast hold","skindentation","bikini","revealing clothes","taut dress","microskirt","spread legs","licking lips","handcuffs","sideboob","underbust","cleavage","babydoll","chemise","nightgown","see-through","garter","huge breasts","bent over"],k:["school uniform"],kb:["school uniform"],o:["sailor collar","pleated skirt","neck ribbon","knee socks","loafers","school bag", "blazer", "cardigan", "sweater vest", "plaid skirt", "necktie", "collared shirt", "black thighhighs", "white socks", "hairclip"],s:["classroom","sunset through window","wooden desks","chalkboard","falling petals","nostalgic atmosphere", "hallway", "rooftop", "locker", "window", "curtains", "chair", "desk", "cherry blossoms", "afternoon", "school"]},
 {n:"Praia",o:["bikini", "sarong", "sun hat", "sunglasses", "bare shoulders", "collarbone", "anklet", "bracelet", "sandals", "blue bikini", "strapless bikini", "side-tie bikini bottom", "bandeau", "black one-piece swimsuit", "highleg swimsuit", "competition swimsuit", "cutout swimsuit"],ob:["swim trunks", "hawaiian shirt", "open shirt", "sunglasses", "sandals", "sun hat", "wristband"],s:["beach", "ocean", "sand", "palm trees", "waves", "seashell", "horizon", "blue sky", "sunny", "golden sunlight", "summer", "water", "water drops", "reflection"]}
 ];
 // 
@@ -70,6 +70,32 @@ T.forEach(t=>{if(LOOKS[t.n])Object.assign(t,LOOKS[t.n]);});
 const CORES=["black","black","red","red","red","purple","purple","purple","green","green","green","yellow","yellow","yellow","orange","orange","orange","white","grey","pink","blue","blue","brown","aqua"];
 // Segunda cor da roupa: em 35% das vezes é uma destas, para não virar carnaval.
 const CORES_NEUTRAS=["black","black","brown","grey"],NEUTRA_P=.35;
+// ══════════════════════════════════════════════════════════════════
+// CONJUNTOS DE ROUPA (só garota): as peças saem sempre JUNTAS, nunca soltas.
+//   id, n   código e nome na tela        ico  ícone (lucide)
+//   tags    as peças. {c} = cor sorteada (ou a escolhida no painel)
+//   cor     "livre", ou a cor fixa do conjunto (as que só funcionam em uma cor)
+//   cores   no "livre", de onde sortear (sem isto, usa CORES)
+//   ous     só com o modo ousado ligado
+//   cen     cenários em que pode sair sozinho ("Livre" = cenário Livre)
+//   gat     palavra de um LoRA: só entra se um LoRA ligado tiver essa tag de ativação
+//   sem     o que entra no lugar de gat quando esse LoRA não está ligado
+//   frente / tras  peças que só aparecem de frente / de costas   ptras  chance de costas
+// CONJ_P  chance de sair um conjunto no lugar da roupa do cenário
+// ══════════════════════════════════════════════════════════════════
+const CONJ_P=.25,CONJ_P_LIVRE=.4;
+const CONJ=[
+ {id:"knit",n:"Tricô",ico:"snowflake",cor:"livre",cen:["Livre","Inverno","Café"],tags:["knit sweater","{c} sweater","knit skirt","{c} skirt","long sleeves","long skirt"]},
+ {id:"maid",n:"Maid",ico:"concierge-bell",cor:"black",cen:["Livre","Café","Gótico"],tags:["maid","maid apron","white apron","black dress","long sleeves","maid headdress"]},
+ {id:"cross",n:"Maiô cruzado",ico:"waves",cor:"livre",cen:["Livre","Praia","Piscina"],tags:["one-piece swimsuit","{c} one-piece swimsuit"],gat:"cross swimsuit",sem:["criss-cross halter"]},
+ {id:"corset",n:"Corset branco",ico:"gem",cor:"white",ous:true,cen:["Livre","Medieval"],tags:["corset","white corset","white dress","see-through"]},
+ {id:"harness",n:"Body com harness",ico:"grid-3x3",cor:"livre",ous:true,cen:["Livre","Gótico","Cidade à noite"],tags:["leotard","{c} leotard","body harness"]},
+ {id:"nlcob",n:"Vestido de renda",ico:"flower-2",cor:"livre",cores:["black","black","black","red","purple","white","blue"],ous:true,cen:["Livre","Gótico","Cidade à noite"],tags:["{c} dress","cleavage cutout","see-through","lace"],gat:"nlcob dress",sem:["lace dress"]},
+ {id:"gothl",n:"Lingerie gótica",ico:"skull",cor:"black",ous:true,cen:["Livre","Gótico"],tags:["lingerie","black lingerie","gothic","skirt","black skirt","sleeveless","jewelry"],gat:"gothic lingerie",sem:[]},
+ {id:"leol",n:"Body lingerie",ico:"sparkles",cor:"livre",ous:true,cen:["Livre"],tags:["leotard","{c} leotard","lingerie","see-through","cleavage"]},
+ {id:"bc",n:"Top e correntes",ico:"link",cor:"livre",ous:true,cen:["Livre","Cidade à noite","Fantasia"],tags:["tube top","{c} tube top","long skirt","{c} skirt","midriff","jewelry","underboob","body chain"],gat:"bc dress",sem:[]},
+ {id:"sling",n:"Biquíni slingshot",ico:"sun",cor:"livre",ous:true,cen:["Livre","Praia","Piscina"],tags:["slingshot swimsuit","micro bikini","{c} bikini"]},
+ {id:"latex",n:"Vestido de látex",ico:"zap",cor:"livre",cores:["red","red","red","black","black","purple","blue","pink"],ous:true,cen:["Livre","Cidade à noite"],tags:["cross-laced clothes","latex","latex dress","{c} dress","short dress"],frente:["cleavage"],tras:["ass","no panties"],ptras:.3}];
 const bT=["jacket","hooded jacket","open jacket","white shirt","scarf","belt","cargo pants","combat boots","fingerless gloves","wristband"];
 const traits=[null,null,null,["wolf girl","wolf ears","animal ear fluff","wolf tail"],["horns","demon horns","demon girl"],["animal ears","tail"]];
 const FAV={id:["kitagawa marin","red hair","long hair","two side up","blunt bangs","green eyes","pointy ears"],tr:["demon girl","demon horns","black horns","demon tail","demon wings","fangs"],det:["black nails","nail polish"],cl:["cosplay","long sleeves","frills"],ex:["smile","open mouth","blush","teeth"]};
@@ -137,7 +163,8 @@ const BODY=["toned", "tall female", "mature female", "wide hips", "thick thighs"
 //   Tag nova ousada: coloque na lista de pose ou roupa E também em OUS_SO.
 const OUS_SO=["sideboob","babydoll","chemise","nightgown","underbust","red bra","cleavage","cleavage cutout","midriff","navel","crop top","short shorts","halterneck","see-through",
  "nudity","covered nipples","wet clothes","huge breasts","bent over","thighs","highleg",
- "fisheye","panties","frilled panties","black panties","underwear","bra","sports bra","covering breasts","breast hold","skindentation","untied bikini","string bikini","eyepatch bikini","revealing clothes","taut dress","microskirt","covered navel","panty shot","spread legs","licking lips","handcuffs"];
+ "fisheye","panties","frilled panties","black panties","underwear","bra","sports bra","covering breasts","breast hold","skindentation","untied bikini","string bikini","eyepatch bikini","revealing clothes","taut dress","microskirt","covered navel","panty shot","spread legs","licking lips","handcuffs",
+ "lingerie","black lingerie","gothic lingerie","micro bikini","slingshot swimsuit","body harness","underboob","no panties","ass"];
 const OUS_POSE_G=["hand on own hip","looking back","arched back","hand in own hair","leaning forward","half-closed eyes","seductive smile","parted lips","bare shoulders",
  "fisheye","covered nipples","covering breasts","breast hold","skindentation","panty shot","spread legs","licking lips"];
 const OUS_POSE_B=["hand in own hair","looking back","half-closed eyes","smirk","collarbone","fisheye","licking lips"];
