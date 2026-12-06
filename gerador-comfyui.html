@@ -352,7 +352,39 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 @media (prefers-reduced-motion:reduce){.cj,.cc{transition:none}.cj:active:not(:disabled),.cc:hover{transform:none}}
 
 /* ────────── Elenco (os cards usam o estilo das receitas) ────────── */
-#ell{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:330px;overflow:auto;padding:3px}
+#ell{display:flex;flex-wrap:wrap;gap:12px 8px;padding:4px 2px}
+.ela{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;padding:0;border:0;background:none;color:var(--fg);font-size:11.5px;cursor:pointer}
+.ela .ring{padding:2.5px;border-radius:50%;background:transparent;transition:background .15s}
+.ela[aria-pressed="true"] .ring{background:linear-gradient(45deg,#f9a825,#ff5a3c,#e1306c,#833ab4)}
+.ela.miss .ring{background:#f59e0b}
+.av{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--line);color:var(--mut);border:2.5px solid var(--card)}
+.av img{width:100%;height:100%;object-fit:cover}
+.ela:hover .av{filter:brightness(1.06)}
+.ela .nm{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ela[aria-pressed="true"] .nm{font-weight:700}
+.ela.add .av{border:2px dashed var(--mut);background:none}
+.ela:focus-visible{outline:3px solid var(--fg);outline-offset:2px;border-radius:12px}
+#elx{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+#elx[hidden]{display:none}
+.elxh{display:flex;align-items:center;gap:6px}
+.elxh strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.elxh .ibtn{width:34px;height:34px}
+#elx .lb{margin-top:10px}
+#elxr{display:flex;flex-wrap:wrap;gap:6px}
+#elxr .cj{flex:0 1 auto;padding:7px 11px}
+.elfa{display:flex;align-items:center;gap:12px}
+.elfa .av{width:64px;height:64px}
+.elfa .bt2{display:inline-flex;margin:2px 4px 2px 0}
+.bt2{align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:13px;cursor:pointer}
+.bt2:hover{border-color:var(--or)}
+.bt2[hidden]{display:none}
+#elrl{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.elro{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:4px 6px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.elro textarea{grid-column:1/-1}
+.elro .tx{padding:7px 8px;font-size:12.5px}
+.elro textarea.tx{min-height:36px}
+.elro button{width:30px;height:34px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:18px;cursor:pointer}
+.elro button:hover{background:var(--line);color:var(--fg)}
 #elf{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
 #elf[hidden]{display:none}
 #elf .tx{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:14px}
@@ -619,18 +651,23 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 <div class="scroll">
 <!-- ────────── Persona: personagens com nome, LoRA e tags próprias ────────── -->
 <details id="eld" open><summary><iconify-icon icon="lucide:users-round" width="18" height="18"></iconify-icon>Persona<span class="fixb" id="elb" hidden></span><iconify-icon class="chev" icon="lucide:chevron-down" width="18" height="18"></iconify-icon></summary><div class="in">
-<div id="ell"></div>
-<p class="hint" id="el0">Nenhuma persona ainda. Crie uma com o LoRA e as tags dela.</p>
-<label class="ck"><input type="checkbox" id="elrp_on" checked>Usar a roupa do personagem</label>
-<div class="act"><button id="elnew" type="button"><iconify-icon icon="lucide:user-round-plus" width="18" height="18"></iconify-icon>Nova persona</button></div>
+<div id="ell" role="group" aria-label="Personas"></div>
+<p class="hint" id="el0">Nenhuma persona ainda. Toque no + para criar.</p>
+<div id="elx" hidden>
+<div class="elxh"><strong id="elxn"></strong><button class="ibtn" id="elxe" type="button" aria-label="Editar persona" title="Editar"><iconify-icon icon="lucide:pencil" width="18" height="18"></iconify-icon></button><button class="ibtn" id="elxd" type="button" aria-label="Apagar persona" title="Apagar"><iconify-icon icon="lucide:trash-2" width="18" height="18"></iconify-icon></button></div>
+<span class="lb" id="elxl">Roupa</span><div id="elxr" role="group" aria-labelledby="elxl"></div>
+<label class="ck"><input type="checkbox" id="elrp_on" checked>Usar a roupa da persona</label>
+</div>
 <form id="elf" hidden autocomplete="off" onsubmit="return false">
-<label class="lb" for="eln" style="margin-top:0">Nome</label><input class="tx" id="eln" maxlength="60">
+<div class="elfa"><span class="av" id="elfav"><iconify-icon icon="lucide:user-round" width="30" height="30"></iconify-icon></span><div><button class="bt2" id="elfup" type="button"><iconify-icon icon="lucide:image-up" width="16" height="16"></iconify-icon>Escolher foto</button><button class="bt2" id="elfrm" type="button" hidden>Tirar foto</button><input type="file" id="elfile" accept="image/*" hidden></div></div>
+<label class="lb" for="eln">Nome</label><input class="tx" id="eln" maxlength="60">
 <label class="lb" for="elg">Tipo</label><select id="elg"><option value="girl">Garota</option><option value="boy">Garoto</option></select>
 <label class="lb" for="ello">LoRA (opcional)</label><input class="tx" id="ello" list="ellist" placeholder="Digite para buscar" spellcheck="false"><datalist id="ellist"></datalist>
 <div class="sl" style="margin-top:12px"><label class="lb" for="elfo" style="margin:0">Força</label><output id="elfoo" for="elfo">0.80</output></div><input type="range" id="elfo" min="0" max="2" step="0.05" value="0.8">
 <label class="lb" for="ela">Tags de ativação</label><textarea class="tx" id="ela" rows="2" spellcheck="false" placeholder="palavra do LoRA, nome do personagem"></textarea>
 <label class="lb" for="elt">Aparência</label><textarea class="tx" id="elt" rows="3" spellcheck="false" placeholder="white hair, twintails, green eyes"></textarea>
-<label class="lb" for="elr">Roupa (opcional)</label><textarea class="tx" id="elr" rows="2" spellcheck="false" placeholder="Vazio: usa a roupa do sorteio"></textarea>
+<span class="lb">Roupas</span><div id="elrl"></div>
+<textarea class="tx" id="elr" rows="2" spellcheck="false" aria-label="Nova roupa" placeholder="Cole as tags de uma roupa e aperte Enter"></textarea>
 <div id="els"></div>
 <label class="ck" title="O modo ousado fica sempre desligado para este personagem."><input type="checkbox" id="elm">Menor de idade</label>
 <p class="hint" id="elh" role="status"></p>
@@ -827,7 +864,7 @@ function make(){
  else{const rc=$("race").value; if(rc)who=addRace(who,rc); else{const tr=pick([null,null,null,null,...Object.keys(RACE)]); if(tr&&g==="girl")who=addRace(who,tr);}}
  const out=g==="girl"?to.o:(to.ob||[...many(bT,4),...to.o.slice(0,3)]);
  let clothes=fav&&F&&$("fkeep").checked?F.cl:(fav&&!F)?[...FAV.cl,...many([...DET,...ACC],3)]:(free?[...freeOutfit(g),...dar(g)]:[...(g==="girl"?(to.k||[]):(to.kb||[])),...(g==="girl"&&to.v?[...pick(to.v),...many(to.va,3)]:many(out,Math.min(7,out.length))),...many([...DET,...ACC],2),...dar(g)]);
- const elr=EL&&$("elrp_on").checked?elTags(EL.r):[];if(elr.length)clothes=elr;
+ const elo=EL&&$("elrp_on").checked?elRoupa(EL):null,elr=elo?elo.tags:[];if(elr.length)clothes=[...elr];
  const scene=free?[pick(LOC),...many(ENV,3),...many(lights,2),pick(comp)]:[...many(t.s,Math.min(6,t.s.length)),...many(lights,2),pick(comp)];
  // Modo ousado: listas OUS_ no listas.js. Com uniforme escolar ele fica sempre desligado.
  const ESC=!!(EL&&elMenor(EL))||[...who,...clothes].some(x=>RX_MENOR.test(x)||/school uniform|serafuku|sailor collar/.test(x))||[t,to].some(z=>z&&z.n==="Escola")||clothes.some(x=>/school uniform|serafuku|sailor collar/.test(x));
@@ -842,7 +879,7 @@ function make(){
   return {txt:[(bold?pf().q:"general, "+pf().q),"",["no humans","scenery",...many(depth,2)].join(", ")+",","",sc2.join(", ")].join("\n"),theme:t.n};}
  // Caixinha desligada: volta o sorteio antigo, com roupa e pose do corpo todo em qualquer enquadramento.
  const lv=$("frfilt").checked?frameLevel(who):"full",W=F2(who).filter(x=>frameKeep(x,lv,"who")),C=F2(clothes).filter(x=>frameKeep(x,lv,"cl"));
- return {txt:[(bold?pf().q:"general, "+pf().q),"",W.join(", ")+",","",C.join(", ")+",","",F2(scene).join(", ")].join("\n"),theme:(EL?EL.n+" · ":"")+t.n+(cj?" · Roupa: "+cj.n:"")};
+ return {txt:[(bold?pf().q:"general, "+pf().q),"",W.join(", ")+",","",C.join(", ")+",","",F2(scene).join(", ")].join("\n"),theme:(EL?EL.n+(elo?" ("+elo.n+")":"")+" · ":"")+t.n+(cj?" · Roupa: "+cj.n:"")};
 }
 // 
 // Botão GENERATE: monta o prompt e mostra no painel.
@@ -2113,37 +2150,64 @@ if(!Array.isArray(EL_S.L))EL_S.L=[];if(!Array.isArray(EL_S.O))EL_S.O=[];
 let EL_ID=rcGet("el_sel",""),EL_ED=null;
 // O arquivo pode ter personagens gravados em outro formato (lora, gat, tags, roupas, menor) e
 // registros apagados ({id, del}). Aqui tudo vira o formato do app; ao salvar, os dois são gravados.
-const elNorm=e=>({...e,n:String(e.n||e.nome||""),g:e.g==="boy"?"boy":"girl",f:e.f!=null?e.f:e.lora||"",s:+(e.s!=null?e.s:.8),a:e.a!=null?e.a:[].concat(e.gat||[]).join(", "),t:e.t!=null?e.t:[].concat(e.tags||[]).join(", "),r:e.r!=null?e.r:[].concat(((e.roupas||[])[0]||{}).tags||[]).join(", "),m:e.m!=null?!!e.m:!!e.menor});
+const elNorm=e=>({...e,n:String(e.n||e.nome||""),g:e.g==="boy"?"boy":"girl",f:e.f!=null?e.f:e.lora||"",s:+(e.s!=null?e.s:.8),a:e.a!=null?e.a:[].concat(e.gat||[]).join(", "),t:e.t!=null?e.t:[].concat(e.tags||[]).join(", "),ro:Array.isArray(e.roupas)&&e.roupas.length?e.roupas.map((x,i)=>({n:String(x&&x.n||"Roupa "+(i+1)),tags:[].concat(x&&x.tags||[]).filter(Boolean)})).filter(x=>x.tags.length):e.r?[{n:"Roupa",tags:elTags(e.r)}]:[],m:e.m!=null?!!e.m:!!e.menor});
+// Roupa escolhida de cada persona (-1 = sorteia entre as dela).
+let EL_RP=rcGet("el_rp",{});if(!EL_RP||typeof EL_RP!=="object")EL_RP={};
+function elRoupa(e){const L=e.ro||[];if(!L.length)return null;const i=EL_RP[e.id];return L[i]||pick(L);}
 const elList=()=>(EL_S.L||[]).filter(e=>e&&!e.del&&(e.n||e.nome)).map(elNorm);
 function elCur(){return elList().find(e=>e.id===EL_ID)||null;}
 function elSel(id){EL_ID=id;rcPut("el_sel",id||null);elRender();const e=elCur();$("elst").textContent=e?"Persona "+e.n+" em uso."+(e.f&&UL_LIST&&!UL_LIST.includes(e.f)?" O LoRA não está no ComfyUI.":"")+(elMenor(e)?" Modo ousado desligado para este personagem.":"")+" Aperte GENERATE.":"Nenhuma persona: volta ao sorteio.";}
-function elRender(){const L=$("ell"),c=elCur();L.innerHTML="";$("el0").hidden=!!elList().length;$("elb").hidden=!c;$("elb").textContent=c?c.n:"";
- elList().sort((a,b)=>a.n.localeCompare(b.n)).forEach(e=>{const d=document.createElement("div"),falta=!!(e.f&&UL_LIST&&!UL_LIST.includes(e.f));d.className="rc"+(falta?" miss":"");
-  const b=document.createElement("button");b.type="button";b.className="rcb";b.setAttribute("aria-pressed",String(e.id===EL_ID));b.title=e.n+(e.f?"\n"+ulName(e.f)+" "+e.s+(falta?" (não está no ComfyUI)":""):"\nSem LoRA")+"\nClique de novo para tirar";
-  let im;if(/^data:image\//.test(e.th||"")){im=document.createElement("img");im.alt="";im.src=e.th;}else{im=document.createElement("span");im.className="ph";im.innerHTML=ic("user-round",28);}
-  const n=document.createElement("span");n.className="nm";n.textContent=(falta?"⚠ ":"")+e.n;b.append(im,n);b.onclick=()=>elSel(e.id===EL_ID?"":e.id);
-  const k=document.createElement("div");k.className="rcm";const mk=(i,t,f)=>{const x=document.createElement("button");x.type="button";x.innerHTML=ic(i,14);x.title=t;x.setAttribute("aria-label",t+" "+e.n);x.onclick=f;k.appendChild(x);};
-  mk("pencil","Editar",()=>elForm(e));mk("trash-2","Apagar",()=>{if(!confirm("Apagar a persona "+e.n+"?"))return;if(EL_ID===e.id){EL_ID="";rcPut("el_sel",null);}EL_S.op({k:"del",id:e.id});$("elst").textContent="Persona apagada.";});
-  d.append(b,k);L.appendChild(d);});}
+function elRender(){const L=$("ell"),c=elCur(),foc=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.el:null;L.innerHTML="";$("el0").hidden=!!elList().length;$("elb").hidden=!c;$("elb").textContent=c?c.n:"";
+ const bola=(id,nome,th,on,cls,tit,fn)=>{const b=document.createElement("button");b.type="button";b.className="ela"+(cls?" "+cls:"");b.dataset.el=id;if(on!=null)b.setAttribute("aria-pressed",String(on));b.title=tit;
+  const r=document.createElement("span");r.className="ring";const a=document.createElement("span");a.className="av";if(/^data:image\//.test(th||"")){const im=document.createElement("img");im.alt="";im.src=th;a.appendChild(im);}else a.innerHTML=th||ic("user-round",26);r.appendChild(a);
+  const n=document.createElement("span");n.className="nm";n.textContent=nome;b.append(r,n);b.onclick=fn;L.appendChild(b);return b;};
+ elList().sort((a,b)=>a.n.localeCompare(b.n)).forEach(e=>{const falta=!!(e.f&&UL_LIST&&!UL_LIST.includes(e.f));
+  bola(e.id,e.n,e.th,e.id===EL_ID,falta?"miss":"",e.n+(e.f?"\n"+ulName(e.f)+" "+e.s+(falta?" (não está no ComfyUI)":""):"\nSem LoRA")+(e.ro.length?"\n"+e.ro.length+(e.ro.length>1?" roupas":" roupa"):"")+(e.id===EL_ID?"\nClique de novo para tirar":""),()=>elSel(e.id===EL_ID?"":e.id));});
+ bola("novo","Nova",ic("plus",24),null,"add","Nova persona",()=>elForm(null)).id="elnew";
+ if(foc){const b=L.querySelector('[data-el="'+foc+'"]');if(b)b.focus();}
+ // Persona escolhida: nome, editar, apagar e a escolha da roupa
+ $("elx").hidden=!c;if(!c)return;$("elxn").textContent=c.n;const R=$("elxr");R.innerHTML="";const at=EL_RP[c.id]!=null&&c.ro[EL_RP[c.id]]?EL_RP[c.id]:-1;
+ $("elxl").hidden=R.hidden=!c.ro.length;
+ const pill=(i,t)=>{const b=document.createElement("button");b.type="button";b.className="cj";b.setAttribute("aria-pressed",String(at===i));b.textContent=t;b.title=i<0?"Sorteia entre as roupas desta persona":c.ro[i].tags.join(", ");b.onclick=()=>{EL_RP[c.id]=i;rcPut("el_rp",EL_RP);elRender();R.querySelectorAll(".cj")[i+1].focus();};R.appendChild(b);};
+ if(c.ro.length>1)pill(-1,"Sortear");c.ro.forEach((x,i)=>pill(i,x.n));}
+$("elxe").onclick=()=>{const c=elCur();if(c)elForm(c);};
+$("elxd").onclick=()=>{const e=elCur();if(!e||!confirm("Apagar a persona "+e.n+"?"))return;EL_ID="";rcPut("el_sel",null);EL_S.op({k:"del",id:e.id});$("elst").textContent="Persona apagada.";};
 // Formulário
-function elForm(e){EL_ED=e||null;$("elf").hidden=false;$("eln").value=e?e.n:"";$("elg").value=e?e.g:"girl";$("ello").value=e?e.f||"":"";$("elfo").value=e?e.s:.8;$("elfoo").textContent=(+$("elfo").value).toFixed(2);$("ela").value=e?e.a:"";$("elt").value=e?e.t:"";$("elr").value=e?e.r:"";$("elm").checked=!!(e&&e.m);$("elh").textContent="";$("els").innerHTML="";["eln","ello"].forEach(i=>$(i).removeAttribute("aria-invalid"));
+function elForm(e){EL_ED=e||null;$("elf").hidden=false;$("eln").value=e?e.n:"";$("elg").value=e?e.g:"girl";$("ello").value=e?e.f||"":"";$("elfo").value=e?e.s:.8;$("elfoo").textContent=(+$("elfo").value).toFixed(2);$("ela").value=e?e.a:"";$("elt").value=e?e.t:"";$("elr").value="";EL_FORM_RO=e?e.ro.map(x=>({n:x.n,tags:x.tags.join(", ")})):[];elRoRender();EL_FORM_TH=e?e.th||"":"";elFotoRender();$("elm").checked=!!(e&&e.m);$("elh").textContent="";$("els").innerHTML="";["eln","ello"].forEach(i=>$(i).removeAttribute("aria-invalid"));
  const fill=()=>{$("ellist").innerHTML="";(UL_LIST||[]).forEach(f=>{const o=document.createElement("option");o.value=f;$("ellist").appendChild(o);});};fill();ulFetchList().then(()=>{fill();elRender();}).catch(()=>{});$("eln").focus();$("elf").scrollIntoView({block:"nearest"});if(e&&e.f)elSug(e.f);}
-const elClose=()=>{$("elf").hidden=true;EL_ED=null;$("elnew").focus();};
+let EL_FORM_RO=[],EL_FORM_TH="";
+// Roupas do formulário: cada uma com nome e tags. Colar no campo de baixo e Enter cria uma nova.
+function elRoRender(){const L=$("elrl");L.innerHTML="";EL_FORM_RO.forEach((x,i)=>{const d=document.createElement("div");d.className="elro";
+ const n=document.createElement("input");n.className="tx";n.value=x.n;n.maxLength=30;n.setAttribute("aria-label","Nome da roupa "+(i+1));n.oninput=()=>{x.n=n.value;};
+ const t=document.createElement("textarea");t.className="tx";t.rows=3;t.spellcheck=false;t.value=x.tags;t.setAttribute("aria-label","Tags da roupa "+(x.n||i+1));t.oninput=()=>{x.tags=t.value;};
+ const b=document.createElement("button");b.type="button";b.textContent="×";b.title="Tirar esta roupa";b.setAttribute("aria-label","Tirar a roupa "+(x.n||i+1));b.onclick=()=>{EL_FORM_RO.splice(i,1);elRoRender();$("elr").focus();};
+ d.append(n,b,t);L.appendChild(d);});}
+function elRoAdd(){const v=elTags($("elr").value).join(", ");if(!v)return false;EL_FORM_RO.push({n:"Roupa "+(EL_FORM_RO.length+1),tags:v});$("elr").value="";elRoRender();return true;}
+$("elr").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(elRoAdd())$("elh").textContent="Roupa adicionada. Dê um nome para ela, se quiser.";}});
+// Foto: escolhida por você, cortada em quadrado no meio.
+function elFotoRender(){const a=$("elfav");a.innerHTML="";if(/^data:image\//.test(EL_FORM_TH)){const im=document.createElement("img");im.alt="Foto da persona";im.src=EL_FORM_TH;a.appendChild(im);}else a.innerHTML=ic("user-round",30);$("elfrm").hidden=!EL_FORM_TH;}
+$("elfup").onclick=()=>$("elfile").click();$("elfrm").onclick=()=>{EL_FORM_TH="";elFotoRender();};
+$("elfile").onchange=()=>{const f=$("elfile").files[0];$("elfile").value="";if(!f||!/^image\//.test(f.type))return;const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const Z=192,k=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement("canvas");c.width=c.height=Z;c.getContext("2d").drawImage(im,(im.naturalWidth-k)/2,Math.max(0,(im.naturalHeight-k)*.2),k,k,0,0,Z,Z);URL.revokeObjectURL(u);
+  let d=c.toDataURL("image/webp",.85);if(!/^data:image\/webp/.test(d))d=c.toDataURL("image/jpeg",.85);EL_FORM_TH=d;elFotoRender();};im.onerror=()=>{URL.revokeObjectURL(u);$("elh").textContent="Não consegui abrir essa imagem.";};im.src=u;};
+const elClose=()=>{$("elf").hidden=true;EL_ED=null;const n=$("elnew");if(n)n.focus();};
 // Lê o arquivo do LoRA e mostra as tags mais usadas nele; clicar coloca no campo certo.
 async function elSug(f){const box=$("els");box.innerHTML="";if(!f||!(UL_LIST||[]).includes(f))return;$("elh").textContent="Lendo as tags do arquivo...";let m=null;try{const r=await fetch(ulBase()+"/view_metadata/loras?filename="+encodeURIComponent(f));if(r.ok)m=await r.json();}catch(e){}
  if($("ello").value!==f)return;const c={};try{const t=m&&(typeof m.ss_tag_frequency==="string"?JSON.parse(m.ss_tag_frequency):m.ss_tag_frequency);Object.values(t||{}).forEach(d=>Object.entries(d).forEach(([k,v])=>{k=k.trim();if(k)c[k]=(c[k]||0)+(+v||0);}));}catch(e){}
  const gat=[];["modelspec.trigger_phrase","ss_trigger_words","trigger_words"].forEach(k=>{if(m&&m[k])gat.push(...elTags(m[k]));});
  const L=[...new Set([...gat,...Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0])])].filter(t=>t.length<60&&(gat.includes(t)||!UL_GEN.has(ulNorm(t)))).slice(0,24);
  $("elh").textContent=L.length?"Tags do arquivo: clique para colocar.":"O arquivo não traz tags. Cole as palavras de ativação da página do LoRA.";
- L.forEach(t=>{const k=ulClass(t),id=gat.includes(t)||k==="st"?"ela":k==="cl"?"elr":"elt",b=document.createElement("button");b.type="button";b.className="sgb";b.textContent=t;b.title="Vai para "+{ela:"Tags de ativação",elt:"Aparência",elr:"Roupa"}[id];b.onclick=()=>{const v=gat.includes(t)?t:ulEsc(t.replace(/_/g," ")),a=elTags($(id).value);if(!a.some(x=>ulNorm(x)===ulNorm(v)))a.push(v);$(id).value=a.join(", ");b.remove();};box.appendChild(b);});}
-$("elnew").onclick=()=>elForm(null);$("elno").onclick=elClose;$("ello").onchange=()=>elSug($("ello").value.trim());
+ L.forEach(t=>{const k=ulClass(t),id=gat.includes(t)||k==="st"?"ela":k==="cl"?"elr":"elt",b=document.createElement("button");b.type="button";b.className="sgb";b.textContent=t;b.title="Vai para "+{ela:"Tags de ativação",elt:"Aparência",elr:"Nova roupa"}[id];b.onclick=()=>{const v=gat.includes(t)?t:ulEsc(t.replace(/_/g," ")),a=elTags($(id).value);if(!a.some(x=>ulNorm(x)===ulNorm(v)))a.push(v);$(id).value=a.join(", ");b.remove();};box.appendChild(b);});}
+$("elno").onclick=elClose;$("ello").onchange=()=>elSug($("ello").value.trim());
 $("elfo").oninput=()=>{$("elfoo").textContent=(+$("elfo").value).toFixed(2);};
 $("elf").onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();elClose();}};
 $("elf").onsubmit=async ev=>{ev.preventDefault();try{const n=$("eln").value.trim(),f=$("ello").value.trim(),bad=(i,t)=>{$(i).setAttribute("aria-invalid","true");$("elh").textContent=t;$(i).focus();};["eln","ello"].forEach(i=>$(i).removeAttribute("aria-invalid"));
  if(!n)return bad("eln","Dê um nome ao personagem.");if(f&&UL_LIST&&!UL_LIST.includes(f)&&!(EL_ED&&EL_ED.f===f))return bad("ello","Esse LoRA não está no ComfyUI. Escolha um da lista ou deixe vazio.");
- const lim=id=>elTags($(id).value).join(", ");if(!f&&!lim("ela")&&!lim("elt"))return bad("ela","Coloque um LoRA ou pelo menos uma tag.");
- const e0={...(EL_ED||{id:"e"+Date.now(),t0:Date.now(),th:""}),n,g:$("elg").value,f,s:+$("elfo").value,a:lim("ela"),t:lim("elt"),r:lim("elr"),m:$("elm").checked},novo=!EL_ED;
- const ro=Array.isArray(e0.roupas)?e0.roupas:[],e={...e0,lora:e0.f,gat:e0.a,tags:elTags(e0.t),menor:e0.m,roupas:e0.r?[{...(ro[0]||{n:"Roupa"}),tags:elTags(e0.r)},...ro.slice(1)]:ro.slice(1)};elClose();const q=EL_S.op({k:"put",r:e});if(novo||EL_ID===e.id)elSel(e.id);await q;}catch(x){appErro(x);$("elh").textContent="Não salvou: "+(x&&x.message||x);}};
+ const lim=id=>elTags($(id).value).join(", ");if(!f&&!lim("ela")&&!lim("elt")&&!EL_FORM_RO.length&&!$("elr").value.trim())return bad("ela","Coloque um LoRA ou pelo menos uma tag.");
+ elRoAdd();const roupas=EL_FORM_RO.map((x,i)=>({n:String(x.n||"").trim()||"Roupa "+(i+1),tags:elTags(x.tags)})).filter(x=>x.tags.length);
+ const e0={...(EL_ED||{id:"e"+Date.now(),t0:Date.now()}),n,g:$("elg").value,f,s:+$("elfo").value,a:lim("ela"),t:lim("elt"),m:$("elm").checked,th:EL_FORM_TH},novo=!EL_ED;
+ ["ro","r"].forEach(k=>delete e0[k]);const e={...e0,lora:e0.f,gat:e0.a,tags:elTags(e0.t),menor:e0.m,roupas};
+ if(EL_RP[e.id]!=null&&EL_RP[e.id]>=roupas.length){delete EL_RP[e.id];rcPut("el_rp",EL_RP);}elClose();const q=EL_S.op({k:"put",r:e});if(novo||EL_ID===e.id)elSel(e.id);await q;}catch(x){appErro(x);$("elh").textContent="Não salvou: "+(x&&x.message||x);}};
 $("elrp_on").addEventListener("change",()=>{try{localStorage.setItem("elrp_on",$("elrp_on").checked?"1":"0");}catch(e){}});try{const v=localStorage.getItem("elrp_on");if(v!==null)$("elrp_on").checked=v==="1";}catch(e){}
 window.addEventListener("storage",e=>{if(e.key==="elenco"){EL_S.L=rcGet("elenco",[]);elRender();}});
 try{elRender();EL_S.sync();}catch(e){appErro(e);}
