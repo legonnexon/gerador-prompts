@@ -11,7 +11,6 @@ Gera prompts aleatórios para imagens com IA e manda direto para o ComfyUI, com 
 - [Como usar](#como-usar)
 - [Recursos](#recursos)
   - [Gerador de prompts](#gerador-de-prompts)
-  - [Jogo](#jogo)
 - [Requisitos no ComfyUI](#requisitos-no-comfyui)
 - [Workflows](#workflows)
 - [Como contribuir](#como-contribuir)
@@ -24,7 +23,7 @@ Este projeto nasceu de uma vontade simples: eu queria criar imagens com IA, mas 
 
 Foi assim que surgiu o gerador: um botão que sorteia tudo e manda direto para o ComfyUI. O mais legal é a surpresa. Cada clique pode virar uma combinação inesperada, e às vezes é dali que sai a imagem mais interessante do dia.
 
-Com o tempo vieram as favoritas, os LoRAs, os perfis por modelo e uma página só para os retratos e as folhas de personagem de um jogo. Mas a essência continua a mesma: apertar GENERATE e deixar o acaso trabalhar.
+Com o tempo vieram as favoritas, os LoRAs, e os perfis por modelo. Mas a essência continua a mesma: apertar GENERATE e deixar o acaso trabalhar.
 
 ## Instalação passo a passo
 
@@ -76,17 +75,14 @@ Coloque cada arquivo na pasta indicada, dentro de `models` do ComfyUI. **Os nome
 | `waiIllustriousSDXL_v170.safetensors` | `checkpoints` | Civitai, procure "WAI-Illustrious-SDXL" | Modelo padrão (dá para trocar no app) |
 | `4x-UltraSharp.safetensors` | `upscale_models` | [OpenModelDB](https://openmodeldb.info/models/4x-UltraSharp) | Hires fix e upscale |
 | `dmd2_sdxl_4step_lora_fp16.safetensors` | `loras` | [Hugging Face: tianweiy/DMD2](https://huggingface.co/tianweiy/DMD2) | Hires fix rápido |
-| `flux-2-klein-4b-fp8.safetensors` | `diffusion_models` | Hugging Face, procure "Flux 2 Klein 4B" | Character sheet (opcional) |
-| `qwen3_4b_fp8_scaled.safetensors` | `text_encoders` | Hugging Face, junto do Flux 2 Klein | Character sheet (opcional) |
-| `flux2-vae.safetensors` | `vae` | Hugging Face, junto do Flux 2 Klein | Character sheet (opcional) |
 
 Outro checkpoint Illustrious/SDXL também serve no lugar do WAI: depois é só escolher ele no app (passo 6).
 
 ### 5. Baixe o app
 
-Nesta página do GitHub, clique em **Code** → **Download ZIP** e extraia numa pasta. Não precisa instalar nada: o app são os arquivos `gerador-comfyui.html` e `jogo.html`.
+Nesta página do GitHub, clique em **Code** → **Download ZIP** e extraia numa pasta. Não precisa instalar nada: abra o `gerador-comfyui.html` e mantenha os outros arquivos na mesma pasta.
 
-> Prefira **Chrome, Edge ou Brave**. No **Firefox** o app funciona, mas o gerador e o jogo deixam de compartilhar LoRAs, favoritas e checkpoint, porque ele guarda os dados de cada arquivo separado.
+> Prefira **Chrome, Edge ou Brave**. No **Firefox** o app funciona, mas as páginas não compartilham as configurações, porque ele guarda os dados de cada arquivo separado.
 
 ### 6. Primeira imagem
 
@@ -102,7 +98,6 @@ Pronto. A partir daqui é só repetir o passo 6. Para ter os seus LoRAs no sorte
 São duas páginas HTML independentes (sem build, sem dependências locais):
 
 - `gerador-comfyui.html`: gerador de prompts aleatórios no formato de 4 blocos (qualidade, personagem, roupa, cenário), com envio direto ao ComfyUI.
-- `jogo.html`: retratos de personagens do jogo (expressões, enquadramento, fundo) e character sheet para criadores 3D, com a mesma integração.
 
 Basta abrir os arquivos no navegador. O ComfyUI precisa estar rodando (padrão `http://127.0.0.1:8188`) e ser iniciado com `--enable-cors-header "*"`. Para a prévia ao vivo das imagens, use também `--preview-method auto`. Veja o que mais ele precisa em [Requisitos no ComfyUI](#requisitos-no-comfyui).
 
@@ -161,30 +156,17 @@ Basta abrir os arquivos no navegador. O ComfyUI precisa estar rodando (padrão `
   - *Com detalhes:* aumenta e redesenha de leve, por blocos. Fica mais nítido, mas pode mudar detalhes pequenos.
 - **Hires fix: denoise:** quanto o botão Hires fix redesenha a imagem (de 0.05 a 0.8). Em 0.30 ele arruma rosto, mãos e olhos sem mudar a pose; acima de 0.45 a pose pode mudar.
 - **Modo ousado:** ligado, o sorteio inclui roupas e poses mais sugestivas (sem nudez). Desligado, essas tags saem e o prompt começa com a tag `general`, que pede uma imagem para todos os públicos.
-- **Backup:** *Exportar* baixa um arquivo `.json` com as favoritas, LoRAs, perfis dos modelos, personagens do jogo, negativos e históricos; *Importar* carrega esse arquivo de volta. As configurações ficam só no navegador, então faça um backup antes de limpar os dados dele ou de trocar de navegador.
+- **Backup:** *Exportar* baixa um arquivo `.json` com as favoritas, LoRAs, perfis dos modelos, negativos e históricos; *Importar* carrega esse arquivo de volta. As configurações ficam só no navegador, então faça um backup antes de limpar os dados dele ou de trocar de navegador.
 
 **Outras**
 - Negativo editável por modelo, na seção Negativo.
 - Tema claro ou escuro automático, seguindo o do sistema; funciona também no celular.
 
-### Jogo
-
-**Retratos de personagens**
-- Personagens salvos com nome, gênero, aparência, roupa e LoRA próprio; importa as favoritas do gerador.
-- Uma imagem por expressão marcada: neutro, feliz, sorriso leve, raiva, tristeza, surpresa, vergonha e determinação.
-- Enquadramento (rosto, retrato, busto, meio corpo), visão (frente, lado, três quartos) e fundo (branco, cinza, escuro, degradê, pergaminho, moldura de RPG). Cada enquadramento pede só o que cabe no quadro.
-- Formato retrato ou quadrado, e cadeado de seed para manter o mesmo rosto entre expressões.
-
-**Character sheet (3D)**
-- Solte a imagem de uma personagem e o Flux 2 Klein 4B redesenha a mesma personagem nas vistas pedidas, em fundo branco, pronta para criadores 3D.
-- Modelos de instrução: corpo (frente, lado e costas), corpo em pose T e rosto (frente e perfil), todos editáveis.
-- Formato igual à imagem ou largo (16:9), Variar e Upscale 2x sem redesenhar.
 
 ## Requisitos no ComfyUI
 
 - Checkpoint SDXL/Illustrious (padrão: `waiIllustriousSDXL_v170`), `4x-UltraSharp`, LoRA `dmd2_sdxl_4step_lora_fp16` e os nodes Power Lora Loader (rgthree) e Ultimate SD Upscale.
 - Imagem → tags: custom node WD14 Tagger (pysssss), que precisa do pacote `onnxruntime` no Python do ComfyUI.
-- Character sheet: `flux-2-klein-4b-fp8`, `qwen3_4b_fp8_scaled` e `flux2-vae`.
 
 As configurações ficam no armazenamento do navegador. Use o backup antes de limpar os dados dele ou de trocar de navegador.
 
@@ -192,12 +174,11 @@ As configurações ficam no armazenamento do navegador. Use o backup antes de li
 
 Os workflows já vêm embutidos nas páginas; a pasta [`workflows`](workflows) tem as mesmas versões em arquivo, no formato API do ComfyUI, para conferir os nodes e modelos ou abrir no ComfyUI (arraste o arquivo para a tela dele):
 
-- [`illustrious-api.json`](workflows/illustrious-api.json): geração do gerador e dos retratos do jogo (KSampler, hires fix com DMD2 e tile upscale). O app troca prompt, LoRAs, checkpoint, tamanho e seed a cada envio.
-- [`flux-2-klein-4b-api.json`](workflows/flux-2-klein-4b-api.json): character sheet do jogo. O app troca a imagem de referência, a instrução e a seed.
+- [`illustrious-api.json`](workflows/illustrious-api.json): geração do gerador (KSampler, hires fix com DMD2 e tile upscale). O app troca prompt, LoRAs, checkpoint, tamanho e seed a cada envio.
 
 ## Como contribuir
 
-- Achou um bug ou teve uma ideia? Abra uma [issue](../../issues) contando o que aconteceu, qual página (gerador ou jogo) e, se tiver, a mensagem que apareceu no topo da tela.
+- Achou um bug ou teve uma ideia? Abra uma [issue](../../issues) contando o que aconteceu, qual página (gerador, galeria ou garimpo) e, se tiver, a mensagem que apareceu no topo da tela.
 - Quer mudar algo? Faça um fork, altere o HTML e mande um pull request explicando o que mudou e como testou.
 - O projeto não tem build nem dependências: cada página é um arquivo HTML só. As duas páginas repetem parte do código (LoRAs, checkpoint, envio ao ComfyUI); ao mudar uma dessas partes, confira se a outra página precisa da mesma mudança.
 - As ideias que ainda não foram feitas estão no [TODO.md](TODO.md).
@@ -205,7 +186,7 @@ Os workflows já vêm embutidos nas páginas; a pasta [`workflows`](workflows) t
 ## Créditos
 
 - Preset do Velvette-XL: prompt de qualidade, negativo e configurações recomendadas pelo autor do modelo na [página do Civitai](https://civitai.com/models/1972843).
-- Modelos e nodes usados pelos workflows pertencem aos respectivos autores: WAI-Illustrious, 4x-UltraSharp, DMD2, rgthree (Power Lora Loader), Ultimate SD Upscale, WD14 Tagger (pysssss) e Flux 2 Klein (Black Forest Labs).
+- Modelos e nodes usados pelos workflows pertencem aos respectivos autores: WAI-Illustrious, 4x-UltraSharp, DMD2, rgthree (Power Lora Loader), Ultimate SD Upscale e WD14 Tagger (pysssss).
 
 ## Licença
 
